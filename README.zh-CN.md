@@ -6,7 +6,16 @@
 
 ![banner](docs/assets/banner.jpg)
 
-<p align="center"><img src="docs/assets/demo-orbit.gif" width="360" alt="心脏 orbit 运镜 + 暖黄负荷发光" /></p>
+<p align="center">
+  <img src="docs/assets/showcase-4x3.gif" width="520" alt="Organ Lab 18 器官程序化 3D 展示" />
+</p>
+<p align="center">
+  <strong>高清 1080p 宣传成片下载（带配乐）：</strong>
+  <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-4x3-1440x1080.mp4">4:3 横屏 (1440×1080)</a> ·
+  <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-3x4-1080x1440.mp4">3:4 竖屏 (1080×1440)</a> ·
+  <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-1080x1920.mp4">9:16 竖屏 (1080×1920)</a>
+</p>
+<p align="center"><img src="docs/assets/demo-orbit.gif" width="320" alt="心脏 orbit 运镜 + 暖黄负荷发光" /></p>
 
 ## 功能
 

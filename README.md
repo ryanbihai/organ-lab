@@ -1,6 +1,7 @@
 # Organ Lab · Procedural 3D Human Anatomy
 
 [![Live Demo](https://img.shields.io/badge/demo-live%20on%20GitHub%20Pages-2ea44f?logo=githubpages&logoColor=white)](https://ryanbihai.github.io/organ-lab/)
+[![Showcase Video](https://img.shields.io/badge/video-1080p%20MP4%20(4:3%20%7C%203:4%20%7C%209:16)-e95b4c?logo=youtube&logoColor=white)](https://github.com/ryanbihai/organ-lab/releases/tag/v1.1.0)
 [![License: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 [![Assets: CC BY 4.0](https://img.shields.io/badge/models%20%26%20docs-CC%20BY%204.0-lightgrey.svg)](LICENSE-ASSETS.md)
 [![three.js](https://img.shields.io/badge/three.js-r187-black?logo=threedotjs&logoColor=white)](https://threejs.org/)
@@ -25,9 +26,16 @@ Medical 3D assets are usually either hyper-realistic (intimidating for general e
 - **Deterministic Timeline (`seek(t)`)** — Zero randomness. Every heartbeat, particle, scan ring, and camera move is a pure function of `t`, making frame-accurate video rendering and byte-identical snapshots effortless.
 
 <p align="center">
-  <img src="docs/assets/showcase.gif" width="280" alt="Organ Lab 18-organ procedural showcase" />
-  &nbsp;&nbsp;
-  <img src="docs/assets/demo-orbit.gif" width="280" alt="Heart in orbit shot with warm load glow" />
+  <img src="docs/assets/showcase-4x3.gif" width="520" alt="Organ Lab 18-organ procedural 3D showcase" />
+</p>
+<p align="center">
+  <strong>Full 1080p Showcase Videos (with music):</strong>
+  <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-4x3-1440x1080.mp4">4:3 Landscape (1440×1080)</a> ·
+  <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-3x4-1080x1440.mp4">3:4 Portrait (1080×1440)</a> ·
+  <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-1080x1920.mp4">9:16 Vertical (1080×1920)</a>
+</p>
+<p align="center">
+  <img src="docs/assets/demo-orbit.gif" width="300" alt="Heart in orbit shot with warm load glow" />
 </p>
 
 ---
