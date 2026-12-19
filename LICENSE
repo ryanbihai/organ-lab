@@ -19,11 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Asset license (3D model sources under src/organ-lab/, anchors, documentation,
-and rendered screenshots in docs/assets/): Creative Commons Attribution 4.0
-International (CC BY 4.0) — https://creativecommons.org/licenses/by/4.0/
-Third-party libraries keep their own licenses (three.js MIT, postprocessing
-MIT, n8ao MIT, vite MIT).
