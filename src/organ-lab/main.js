@@ -138,8 +138,67 @@ const VIEW_DEFS = {
   top: { dir: [0.06, 1, 0.5], margin: 1.04 },
   close: { dir: [0.36, 0.26, 0.92], margin: 0.72 },
 };
-const VIEW_LABELS = { front: '前面观', back: '后面观', left34: '左前 45°', right34: '右前 45°', top: '顶部观', close: '特写', hero: '竖屏 hero', 'close-portrait': '竖屏特写' };
-const HINT_GALLERY = '<b>↑</b> <b>↓</b> 切换器官 · <b>←</b> <b>→</b> 切换视角 · <b>H</b> 隐藏界面 · 拖拽旋转 / 滚轮缩放 / 双击复位';
+const VIEW_LABELS_I18N = {
+  zh: { front: '前面观', back: '后面观', left34: '左前 45°', right34: '右前 45°', top: '顶部观', close: '特写', hero: '竖屏 hero', 'close-portrait': '竖屏特写' },
+  en: { front: 'Front', back: 'Back', left34: '3/4 Left', right34: '3/4 Right', top: 'Top', close: 'Close-up', hero: 'Portrait hero', 'close-portrait': 'Portrait close' },
+};
+const ORGAN_NAME_EN = {
+  brain: 'Brain', eye: 'Eye', thyroid: 'Thyroid', carotid: 'Carotid', heart: 'Heart', lungs: 'Lungs',
+  breast: 'Breast', esophagus: 'Esophagus', stomach: 'Stomach', liver: 'Liver', gallbladder: 'Gallbladder',
+  intestine: 'Intestines', kidney: 'Kidney', uterus: 'Uterus', cervix: 'Cervix', bladder: 'Bladder',
+  prostate: 'Prostate', bone: 'Femur',
+};
+const ORGAN_DETAIL_EN = {
+  brain: 'Cerebrum with longitudinal fissure, gyri/sulci, lateral sulcus, cerebellum, and brainstem',
+  eye: 'Cornea, iris/pupil, sclera, extraocular rectus muscles, and optic nerve',
+  thyroid: 'Bilobed gland with isthmus, hyoid bone, thyroid & cricoid cartilages, and tracheal rings',
+  carotid: 'Common, internal & external carotid bifurcation, internal jugular vein, and branch stubs',
+  heart: 'Ventricles, atria & auricles, aortic arch, pulmonary trunk, venae cavae, and coronary vessels',
+  lungs: 'Trachea, main bronchi, three right lobes, two left lobes with cardiac notch, and alveoli cutout',
+  breast: 'Sagittal half-section: skin contour, nipple-areola, 11 glandular lobes, lactiferous ducts, and fat',
+  esophagus: 'Pharyngoesophageal junction, cervical/thoracic/abdominal segments, and three physiological constrictions',
+  stomach: 'Cardia, fundus, greater & lesser curvatures, pyloric antrum, and duodenal bulb',
+  liver: 'Right & left lobes, falciform ligament, quadrate & caudate lobes, and portal triad vessels',
+  gallbladder: 'Pear-shaped fundus/body/neck, spiral cystic duct, common hepatic duct, and common bile duct',
+  intestine: 'Colon frame with haustra & taenia coli, cecum & appendix, 6-tier small bowel loops, and rectum',
+  kidney: 'Bean-shaped cortex, adrenal gland, renal artery & vein branches, renal pelvis, and ureter',
+  uterus: 'Piriform uterine body & fundus, cervix, opened vaginal cuff, fallopian tubes & fimbriae, and ovaries',
+  cervix: 'Vaginal ectocervix dome, external os & endocervical canal, and vaginal fornix rugae',
+  bladder: 'Piriform bladder, urachus, anterior cutaway window showing trigone & ureteral orifices',
+  prostate: 'Chestnut-shaped gland, median sulcus, bilateral seminal vesicles, vas deferens, and urethra',
+  bone: 'Femoral head & neck, greater/lesser trochanters, diaphysis shaft, medial/lateral condyles, and trochlea',
+};
+const UI_COPY = {
+  zh: {
+    brand: '拟真器官 Lab',
+    toggle: 'EN',
+    metaStyle: '风格 A · 半写实玩具解剖 · 哑光软胶 / 珊瑚色系',
+    metaTech: '形态：SDF + Marching Tetrahedra · 扫掠管 · 顶点着色',
+    hint: '<b>↑</b> <b>↓</b> 切换器官 · <b>←</b> <b>→</b> 切换视角 · <b>H</b> 隐藏界面 · 拖拽旋转 / 滚轮缩放 / 双击复位',
+    railAria: '器官列表',
+    navAria: '视角',
+    loadingDefault: '正在生成模型…',
+    loadingOrgan: (meta) => `正在生成：${meta.name}…`,
+    loadFail: (msg) => `模型生成失败：${msg}`,
+    stats: (fpsVal, calls, tris, ms) => `${fpsVal} fps · ${calls} draw calls · 模型 ${(tris / 1000).toFixed(1)}k 三角面 · 生成 ${ms} ms`,
+  },
+  en: {
+    brand: 'Organ Lab',
+    toggle: '中文',
+    metaStyle: 'Style A · Soft-vinyl toy anatomy · Matte coral palette',
+    metaTech: 'SDF + Marching Tetrahedra · Swept tubes · Vertex color',
+    hint: '<b>↑</b> <b>↓</b> Organ · <b>←</b> <b>→</b> View · <b>H</b> Hide UI · Drag orbit / Scroll zoom / Double-click reset',
+    railAria: 'Organs',
+    navAria: 'Camera views',
+    loadingDefault: 'Generating 3D geometry…',
+    loadingOrgan: (meta) => `Generating ${ORGAN_NAME_EN[meta.id] || meta.en}…`,
+    loadFail: (msg) => `Build failed: ${msg}`,
+    stats: (fpsVal, calls, tris, ms) => `${fpsVal} fps · ${calls} draw calls · ${(tris / 1000).toFixed(1)}k tris · ${ms} ms`,
+  },
+};
+const qLang = (Q.get('lang') || '').toLowerCase();
+let lang = qLang === 'zh' ? 'zh' : qLang === 'en' ? 'en' : ((typeof navigator !== 'undefined' && /^zh\b/i.test(navigator.language || '')) ? 'zh' : 'en');
+const VIEW_LABELS = VIEW_LABELS_I18N.zh;
 
 // ---------- 状态 ----------
 let curOrganId = 'heart';
@@ -171,6 +230,10 @@ const prebaked = new PrebakedStore().prefetch();
 const overlay = new AnchorLayer(app);
 
 const ui = {
+  brandTitle: document.getElementById('brandTitle'),
+  langToggle: document.getElementById('langToggle'),
+  metaStyle: document.getElementById('metaStyle'),
+  metaTech: document.getElementById('metaTech'),
   organNo: document.getElementById('organNo'),
   organName: document.getElementById('organName'),
   organEn: document.getElementById('organEn'),
@@ -185,7 +248,7 @@ const ui = {
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20)));
 function showLoader(text) {
-  ui.loaderText.textContent = text || '正在生成模型…';
+  ui.loaderText.textContent = text || UI_COPY[lang].loadingDefault;
   ui.loader.classList.remove('done');
 }
 function hideLoader() { ui.loader.classList.add('done'); }
@@ -334,16 +397,48 @@ function applyGalleryScene() {
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.02;
-  ui.hint.innerHTML = HINT_GALLERY;
+  ui.hint.innerHTML = UI_COPY[lang].hint;
 }
 
 function updateHeader(meta, id) {
   const idx = ORGANS.findIndex((o) => o.id === id);
   ui.organNo.textContent = `${String(idx + 1).padStart(2, '0')} / ${ORGANS.length}`;
-  ui.organName.textContent = meta.name;
-  ui.organEn.textContent = meta.en;
-  ui.organDetail.textContent = meta.detail;
+  if (lang === 'en') {
+    ui.organName.textContent = ORGAN_NAME_EN[id] || meta.en;
+    ui.organEn.textContent = meta.name;
+    ui.organDetail.textContent = ORGAN_DETAIL_EN[id] || meta.detail;
+  } else {
+    ui.organName.textContent = meta.name;
+    ui.organEn.textContent = meta.en;
+    ui.organDetail.textContent = meta.detail;
+  }
   ui.rail.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
+}
+
+function applyLang(nextLang) {
+  lang = nextLang === 'zh' ? 'zh' : 'en';
+  const c = UI_COPY[lang];
+  const vMap = VIEW_LABELS_I18N[lang];
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  if (ui.brandTitle) ui.brandTitle.textContent = c.brand;
+  if (ui.langToggle) ui.langToggle.textContent = c.toggle;
+  if (ui.metaStyle) ui.metaStyle.textContent = c.metaStyle;
+  if (ui.metaTech) ui.metaTech.textContent = c.metaTech;
+  ui.rail.setAttribute('aria-label', c.railAria);
+  ui.nav.setAttribute('aria-label', c.navAria);
+  ui.hint.innerHTML = c.hint;
+  ui.rail.querySelectorAll('button').forEach((b) => {
+    const meta = ORGAN_MAP[b.dataset.id];
+    const span = b.querySelector('span');
+    if (meta && span) span.textContent = lang === 'en' ? (ORGAN_NAME_EN[meta.id] || meta.en) : meta.name;
+  });
+  ui.nav.querySelectorAll('button').forEach((b) => {
+    const lbl = vMap[b.dataset.view];
+    if (lbl) b.textContent = lbl;
+  });
+  if (ORGAN_MAP[curOrganId]) updateHeader(ORGAN_MAP[curOrganId], curOrganId);
+  updateStatsText();
+  return lang;
 }
 
 function countTris(group) {
@@ -604,7 +699,7 @@ async function setOrganAsync(id, view) {
   const meta = ORGAN_MAP[id];
   if (!meta) return;
   if (!cache.has(id)) {
-    showLoader(`正在生成：${meta.name}…`);
+    showLoader(UI_COPY[lang].loadingOrgan(meta));
     await nextFrame();
   }
   let entry;
@@ -613,7 +708,7 @@ async function setOrganAsync(id, view) {
   } catch (err) {
     console.error(err);
     ui.loader.classList.remove('done');
-    ui.loaderText.textContent = `模型生成失败：${err && err.message ? err.message : err}`;
+    ui.loaderText.textContent = UI_COPY[lang].loadFail(err && err.message ? err.message : err);
     return;
   }
   curOrganId = id;
@@ -665,7 +760,7 @@ function applyTime(time) {
 function updateStatsText() {
   const e = cache.get(curOrganId);
   const tris = e ? e.tris : 0, ms = e ? e.buildMs : 0;
-  ui.stats.textContent = `${fps.toFixed(0)} fps · ${renderer.info.render.calls} draw calls · 模型 ${(tris / 1000).toFixed(1)}k 三角面 · 生成 ${ms.toFixed(0)} ms`;
+  ui.stats.textContent = UI_COPY[lang].stats(fps.toFixed(0), renderer.info.render.calls, tris, ms.toFixed(0));
 }
 
 // ---------- 渲染 / 确定性时间轴 ----------
@@ -714,7 +809,7 @@ function pause() {
 function state() {
   return {
     organ: curOrganId,
-    view: galleryView, portrait, bg: bgMode, quality, gender,
+    view: galleryView, portrait, bg: bgMode, quality, gender, lang,
     load: +load.toFixed(3),
     activeEffects: fx ? fx.activeNames() : [],
     anchors: cache.get(curOrganId)?.anchors ? cache.get(curOrganId).anchors.length : 0,
@@ -740,6 +835,7 @@ function buildUI() {
     galleryView = b.dataset.view;
     applyView();
   }));
+  if (ui.langToggle) ui.langToggle.addEventListener('click', () => applyLang(lang === 'en' ? 'zh' : 'en'));
   controls.addEventListener('start', () => { lastInteract = t; controls.autoRotate = false; });
   canvas.addEventListener('dblclick', () => { galleryView = 'front'; applyView(); });
   window.addEventListener('keydown', (e) => {
@@ -804,6 +900,8 @@ const api = {
   setPortrait,
   setPortraitPreset,
   setGender,
+  setLang: applyLang,
+  lang: () => lang,
   hideUI() { app.classList.add('ui-hidden'); },
   showUI() { app.classList.remove('ui-hidden'); },
   setAutoRotate(v) { controls.autoRotate = !!v; },
@@ -880,6 +978,7 @@ const api = {
 
 async function init() {
   buildUI();
+  applyLang(lang);
   window.__organLab = api;
   applyGalleryScene();
   if (Q.get('ui') === '0') app.classList.add('ui-hidden');
@@ -896,7 +995,7 @@ async function init() {
   if (Q.has('load')) setLoad(parseFloat(Q.get('load')));
   const qo = Q.get('organ') || 'heart';
   const qv = Q.get('view');
-  showLoader('正在生成模型…');
+  showLoader(UI_COPY[lang].loadingDefault);
   await nextFrame();
   await setOrganAsync(ORGAN_MAP[qo] ? qo : 'heart', qv || galleryView);
   const qs = Q.get('shot');
@@ -939,5 +1038,5 @@ frame();
 init().catch((err) => {
   console.error(err);
   ui.loader.classList.remove('done');
-  ui.loaderText.textContent = `模型生成失败：${err && err.message ? err.message : err}`;
+  ui.loaderText.textContent = UI_COPY[lang].loadFail(err && err.message ? err.message : err);
 });

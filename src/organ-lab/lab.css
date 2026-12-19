@@ -27,8 +27,14 @@ body {
 }
 .topbar > * { pointer-events: auto; }
 .brand { max-width: 520px; }
-.brand-mark { font-size: 12px; letter-spacing: 0.14em; color: var(--ink-soft); font-weight: 600; text-transform: uppercase; }
-.brand-mark .no { margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: rgba(233, 91, 76, 0.12); color: #c34b3d; letter-spacing: 0.06em; }
+.brand-mark { font-size: 12px; letter-spacing: 0.14em; color: var(--ink-soft); font-weight: 600; text-transform: uppercase; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.brand-mark .no { padding: 2px 8px; border-radius: 99px; background: rgba(233, 91, 76, 0.12); color: #c34b3d; letter-spacing: 0.06em; }
+.lang-toggle {
+  appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft);
+  padding: 2px 9px; border-radius: 99px; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  cursor: pointer; transition: background 0.16s ease, color 0.16s ease; text-transform: none;
+}
+.lang-toggle:hover { background: #3a2a22; color: #fff8ee; border-color: #3a2a22; }
 .brand h1 { margin: 5px 0 2px; font-size: 28px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.15; white-space: nowrap; }
 .brand h1 .en { font-size: 12.5px; font-weight: 600; letter-spacing: 0.2em; color: var(--ink-soft); margin-left: 6px; }
 .brand .desc { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); max-width: 500px; }
@@ -74,7 +80,7 @@ body {
 .views button:hover { color: var(--ink); background: rgba(120, 86, 62, 0.07); }
 .views button.on { background: #3a2a22; color: #fff8ee; }
 
-.hint { position: absolute; left: 28px; bottom: 30px; font-size: 12px; color: var(--ink-soft); max-width: 36vw; line-height: 1.7; }
+.hint { position: absolute; left: 28px; bottom: 26px; font-size: 12px; color: var(--ink-soft); max-width: min(36vw, calc(50vw - 285px)); line-height: 1.6; }
 .hint b {
   display: inline-block; min-width: 18px; text-align: center; padding: 1px 5px; margin: 0 1px;
   border-radius: 5px; background: rgba(120, 86, 62, 0.10); font-weight: 700; font-size: 11px; color: var(--ink);
