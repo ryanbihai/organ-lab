@@ -1,0 +1,1545 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-19",
+  "description": "HRA（健康风险测评）科普主题 → Organ Lab 器官 / 默认机位 / 常用锚点 / 默认负荷动效 映射表（仅用于健康科普短视频的镜头规划）",
+  "entry": "https://ryanbihai.github.io/organ-lab/",
+  "portrait": {
+    "preset": "1080×1920 (9:16)",
+    "width": 1080,
+    "height": 1920,
+    "subtitleSafeY": 1490,
+    "heroFill": "0.60–0.64",
+    "heroCenterY": 0.415,
+    "closeFill": 0.8,
+    "closeCenterY": 0.44
+  },
+  "loadLayer": {
+    "policy": "HRA 只表达「负荷偏高 / 该巡检」，不出现结节、斑块、出血、肿瘤等病灶形态，也不用异常红；主色暖黄 / 琥珀。",
+    "api": {
+      "setLoad(v)": "整体负荷 0–1：暖黄外发光强度 + 色温偏暖 + 脉冲/呼吸加速；有专属机制的器官同时激活该机制（load>0 自动生效）",
+      "trigger(name, opts)": "机制动效：'flow'(颈动脉) | 'beat'(心脏) | 'supply'(大脑) | 'smoke'(肺) | 'scanSweep'(通用扫描环，opts: {t0, dur, loop, color})",
+      "reset()": "回到干净状态（load=0，清除动效与运镜）",
+      "state().activeEffects": "当前生效的动效列表"
+    },
+    "mechanisms": {
+      "flow": {
+        "name": "血流脉冲（沿颈总→窦→颈内 + 颈外动脉的暖金脉冲粒子，速度/密度随 load ↑）",
+        "organ": "carotid"
+      },
+      "beat": {
+        "name": "心跳节律（bpm 62→114，缩放心律幅度随 load ↑）",
+        "organ": "heart"
+      },
+      "supply": {
+        "name": "脑供血脉冲（沿大脑皮层表面 6 条供血路径的暖金脉冲）",
+        "organ": "brain"
+      },
+      "smoke": {
+        "name": "吸入烟尘（沿气管→隆突→主支气管→各叶分支的灰褐烟尘粒子，密度随 load ↑）",
+        "organ": "lungs"
+      },
+      "generic": {
+        "name": "通用 setLoad：暖黄外发光 + 暖补光 + 呼吸加速；可叠加 scanSweep 扫描环",
+        "organ": "*"
+      }
+    }
+  },
+  "diseases": [
+    {
+      "disease": "脑卒中",
+      "primary": "carotid",
+      "organs": [
+        {
+          "organ": "carotid",
+          "name": "颈动脉",
+          "heroUrl": "?ui=0&portrait=1&organ=carotid&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=carotid&view=close",
+          "anchors": [
+            {
+              "id": "cca",
+              "name": "颈总动脉"
+            },
+            {
+              "id": "bifurcation",
+              "name": "颈动脉分叉处"
+            },
+            {
+              "id": "carotid-sinus",
+              "name": "颈动脉窦"
+            },
+            {
+              "id": "ica",
+              "name": "颈内动脉"
+            },
+            {
+              "id": "eca",
+              "name": "颈外动脉"
+            },
+            {
+              "id": "ijv",
+              "name": "颈内静脉"
+            },
+            {
+              "id": "vagus",
+              "name": "迷走神经"
+            }
+          ],
+          "defaultEffect": "flow",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=carotid&view=hero&load=0.6&labels=bifurcation,cca"
+        },
+        {
+          "organ": "brain",
+          "name": "大脑",
+          "heroUrl": "?ui=0&portrait=1&organ=brain&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=brain&view=close",
+          "anchors": [
+            {
+              "id": "frontal",
+              "name": "额叶"
+            },
+            {
+              "id": "parietal",
+              "name": "顶叶"
+            },
+            {
+              "id": "temporal",
+              "name": "颞叶"
+            },
+            {
+              "id": "occipital",
+              "name": "枕叶"
+            },
+            {
+              "id": "cerebellum",
+              "name": "小脑"
+            },
+            {
+              "id": "brainstem",
+              "name": "脑干"
+            },
+            {
+              "id": "mca-territory",
+              "name": "大脑中动脉供血区"
+            },
+            {
+              "id": "longitudinal-fissure",
+              "name": "大脑纵裂"
+            }
+          ],
+          "defaultEffect": "supply",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=brain&view=hero&load=0.6&labels=mca-territory,temporal"
+        }
+      ],
+      "note": "主镜头二选一或串联：颈动脉（吸烟/血压→血管冲刷 flow）→ 大脑（大脑中动脉供血区 supply）"
+    },
+    {
+      "disease": "冠心病",
+      "primary": "heart",
+      "organs": [
+        {
+          "organ": "heart",
+          "name": "心脏",
+          "heroUrl": "?ui=0&portrait=1&organ=heart&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=heart&view=close",
+          "anchors": [
+            {
+              "id": "lv",
+              "name": "左心室"
+            },
+            {
+              "id": "rv",
+              "name": "右心室"
+            },
+            {
+              "id": "apex",
+              "name": "心尖"
+            },
+            {
+              "id": "aorta",
+              "name": "主动脉弓"
+            },
+            {
+              "id": "lad",
+              "name": "冠状动脉前降支"
+            },
+            {
+              "id": "rca",
+              "name": "右冠状动脉"
+            },
+            {
+              "id": "svc",
+              "name": "上腔静脉"
+            },
+            {
+              "id": "pulmonary-trunk",
+              "name": "肺动脉干"
+            },
+            {
+              "id": "laa",
+              "name": "左心耳"
+            }
+          ],
+          "defaultEffect": "beat",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=heart&view=hero&load=0.6&labels=lad,lv"
+        }
+      ]
+    },
+    {
+      "disease": "肺癌",
+      "primary": "lungs",
+      "organs": [
+        {
+          "organ": "lungs",
+          "name": "肺",
+          "heroUrl": "?ui=0&portrait=1&organ=lungs&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=lungs&view=close",
+          "anchors": [
+            {
+              "id": "trachea",
+              "name": "气管"
+            },
+            {
+              "id": "carina",
+              "name": "气管隆突"
+            },
+            {
+              "id": "right-apex",
+              "name": "右肺尖"
+            },
+            {
+              "id": "right-upper",
+              "name": "右肺上叶"
+            },
+            {
+              "id": "right-middle",
+              "name": "右肺中叶"
+            },
+            {
+              "id": "right-lower",
+              "name": "右肺下叶"
+            },
+            {
+              "id": "left-upper",
+              "name": "左肺上叶"
+            },
+            {
+              "id": "lingula",
+              "name": "左肺小舌"
+            },
+            {
+              "id": "left-lower",
+              "name": "左肺下叶"
+            },
+            {
+              "id": "left-hilum",
+              "name": "左肺门"
+            }
+          ],
+          "defaultEffect": "smoke",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=lungs&view=hero&load=0.6&labels=trachea,right-upper"
+        }
+      ]
+    },
+    {
+      "disease": "胃癌",
+      "primary": "stomach",
+      "organs": [
+        {
+          "organ": "stomach",
+          "name": "胃",
+          "heroUrl": "?ui=0&portrait=1&organ=stomach&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=stomach&view=close",
+          "anchors": [
+            {
+              "id": "esophagus-cut",
+              "name": "食管断端"
+            },
+            {
+              "id": "cardia",
+              "name": "贲门"
+            },
+            {
+              "id": "fundus",
+              "name": "胃底"
+            },
+            {
+              "id": "body",
+              "name": "胃体"
+            },
+            {
+              "id": "greater-curvature",
+              "name": "胃大弯"
+            },
+            {
+              "id": "lesser-curvature",
+              "name": "胃小弯"
+            },
+            {
+              "id": "antrum",
+              "name": "胃窦"
+            },
+            {
+              "id": "pylorus",
+              "name": "幽门"
+            },
+            {
+              "id": "duodenum",
+              "name": "十二指肠"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=stomach&view=hero&load=0.5&labels=cardia,antrum"
+        }
+      ]
+    },
+    {
+      "disease": "食管癌",
+      "primary": "esophagus",
+      "organs": [
+        {
+          "organ": "esophagus",
+          "name": "食管",
+          "heroUrl": "?ui=0&portrait=1&organ=esophagus&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=esophagus&view=close",
+          "anchors": [
+            {
+              "id": "upper-end",
+              "name": "咽食管交界"
+            },
+            {
+              "id": "cervical",
+              "name": "颈段"
+            },
+            {
+              "id": "aortic-constriction",
+              "name": "支气管主动脉狭窄"
+            },
+            {
+              "id": "thoracic",
+              "name": "胸段"
+            },
+            {
+              "id": "hiatus",
+              "name": "膈食管裂孔"
+            },
+            {
+              "id": "cardia",
+              "name": "贲门（下端）"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=esophagus&view=hero&load=0.5&labels=aortic-constriction,cardia"
+        }
+      ],
+      "note": "第五器官：食管已补齐（离体管状：三处生理性狭窄 + 纵行肌条纹 + 上下断端管腔）"
+    },
+    {
+      "disease": "肝癌",
+      "primary": "liver",
+      "organs": [
+        {
+          "organ": "liver",
+          "name": "肝",
+          "heroUrl": "?ui=0&portrait=1&organ=liver&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=liver&view=close",
+          "anchors": [
+            {
+              "id": "right-lobe",
+              "name": "肝右叶"
+            },
+            {
+              "id": "left-lobe",
+              "name": "肝左叶"
+            },
+            {
+              "id": "falciform-ligament",
+              "name": "镰状韧带"
+            },
+            {
+              "id": "porta-hepatis",
+              "name": "肝门（门静脉）"
+            },
+            {
+              "id": "gallbladder-fundus",
+              "name": "胆囊底"
+            },
+            {
+              "id": "ivc",
+              "name": "下腔静脉"
+            },
+            {
+              "id": "hepatic-artery",
+              "name": "肝动脉"
+            },
+            {
+              "id": "bile-duct",
+              "name": "胆总管"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=liver&view=hero&load=0.5&labels=right-lobe,left-lobe"
+        }
+      ]
+    },
+    {
+      "disease": "肠癌",
+      "primary": "intestine",
+      "organs": [
+        {
+          "organ": "intestine",
+          "name": "肠道",
+          "heroUrl": "?ui=0&portrait=1&organ=intestine&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=intestine&view=close",
+          "anchors": [
+            {
+              "id": "cecum",
+              "name": "盲肠"
+            },
+            {
+              "id": "appendix",
+              "name": "阑尾"
+            },
+            {
+              "id": "ascending-colon",
+              "name": "升结肠"
+            },
+            {
+              "id": "hepatic-flexure",
+              "name": "结肠肝曲"
+            },
+            {
+              "id": "transverse-colon",
+              "name": "横结肠"
+            },
+            {
+              "id": "splenic-flexure",
+              "name": "结肠脾曲"
+            },
+            {
+              "id": "descending-colon",
+              "name": "降结肠"
+            },
+            {
+              "id": "sigmoid-colon",
+              "name": "乙状结肠"
+            },
+            {
+              "id": "rectum",
+              "name": "直肠"
+            },
+            {
+              "id": "small-intestine",
+              "name": "空回肠"
+            },
+            {
+              "id": "ileocecal-valve",
+              "name": "回盲部"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=intestine&view=hero&load=0.5&labels=cecum,rectum"
+        }
+      ]
+    },
+    {
+      "disease": "甲状腺癌",
+      "primary": "thyroid",
+      "organs": [
+        {
+          "organ": "thyroid",
+          "name": "甲状腺",
+          "heroUrl": "?ui=0&portrait=1&organ=thyroid&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=thyroid&view=close",
+          "anchors": [
+            {
+              "id": "left-lobe",
+              "name": "左叶"
+            },
+            {
+              "id": "right-lobe",
+              "name": "右叶"
+            },
+            {
+              "id": "isthmus",
+              "name": "峡部"
+            },
+            {
+              "id": "upper-pole",
+              "name": "上极"
+            },
+            {
+              "id": "pyramidal-lobe",
+              "name": "锥状叶"
+            },
+            {
+              "id": "parathyroid",
+              "name": "甲状旁腺"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=thyroid&view=hero&load=0.5&labels=left-lobe,isthmus"
+        }
+      ]
+    },
+    {
+      "disease": "乳腺癌",
+      "primary": "breast",
+      "gender": "female",
+      "organs": [
+        {
+          "organ": "breast",
+          "name": "乳腺",
+          "heroUrl": "?ui=0&portrait=1&organ=breast&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=breast&view=close",
+          "anchors": [
+            {
+              "id": "nipple",
+              "name": "乳头"
+            },
+            {
+              "id": "areola",
+              "name": "乳晕"
+            },
+            {
+              "id": "gland-lobe",
+              "name": "腺叶（浆果簇）"
+            },
+            {
+              "id": "lobe-lower",
+              "name": "腺叶（下方）"
+            },
+            {
+              "id": "lactiferous-duct",
+              "name": "输乳管"
+            },
+            {
+              "id": "fat-bed",
+              "name": "脂肪床"
+            },
+            {
+              "id": "skin-cut",
+              "name": "皮肤切缘"
+            }
+          ],
+          "gender": "female",
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=breast&view=hero&load=0.5&labels=gland-lobe,nipple"
+        }
+      ]
+    },
+    {
+      "disease": "宫颈癌",
+      "primary": "cervix",
+      "gender": "female",
+      "organs": [
+        {
+          "organ": "cervix",
+          "name": "宫颈",
+          "heroUrl": "?ui=0&portrait=1&organ=cervix&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=cervix&view=close",
+          "anchors": [
+            {
+              "id": "external-os",
+              "name": "宫颈外口"
+            },
+            {
+              "id": "portio",
+              "name": "宫颈阴道部"
+            },
+            {
+              "id": "fornix",
+              "name": "阴道穹隆"
+            },
+            {
+              "id": "cuff-fold",
+              "name": "阴道袖口皱襞"
+            },
+            {
+              "id": "cuff-inner",
+              "name": "内壁环沟"
+            }
+          ],
+          "gender": "female",
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=cervix&view=hero&load=0.5&labels=external-os,portio"
+        },
+        {
+          "organ": "uterus",
+          "name": "子宫",
+          "heroUrl": "?ui=0&portrait=1&organ=uterus&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=uterus&view=close",
+          "anchors": [
+            {
+              "id": "fundus",
+              "name": "宫底"
+            },
+            {
+              "id": "body",
+              "name": "宫体"
+            },
+            {
+              "id": "isthmus",
+              "name": "子宫峡部"
+            },
+            {
+              "id": "cervix",
+              "name": "宫颈"
+            },
+            {
+              "id": "vaginal-cuff",
+              "name": "阴道袖口"
+            },
+            {
+              "id": "fallopian-tube",
+              "name": "输卵管"
+            },
+            {
+              "id": "ampulla",
+              "name": "输卵管壶腹部"
+            },
+            {
+              "id": "fimbriae",
+              "name": "输卵管伞"
+            },
+            {
+              "id": "ovary",
+              "name": "卵巢"
+            },
+            {
+              "id": "round-ligament",
+              "name": "子宫圆韧带"
+            }
+          ],
+          "gender": "female",
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=uterus&view=hero&load=0.5&labels=cervix,fundus"
+        }
+      ],
+      "note": "子宫 / 宫颈 二选一：宫颈特写用 cervix，整体用 uterus"
+    },
+    {
+      "disease": "前列腺癌",
+      "primary": "prostate",
+      "gender": "male",
+      "organs": [
+        {
+          "organ": "prostate",
+          "name": "前列腺",
+          "heroUrl": "?ui=0&portrait=1&organ=prostate&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=prostate&view=close",
+          "anchors": [
+            {
+              "id": "gland",
+              "name": "前列腺腺体"
+            },
+            {
+              "id": "median-groove",
+              "name": "正中纵沟"
+            },
+            {
+              "id": "apex",
+              "name": "前列腺尖"
+            },
+            {
+              "id": "base",
+              "name": "前列腺底"
+            },
+            {
+              "id": "seminal-vesicle",
+              "name": "精囊"
+            },
+            {
+              "id": "vas-deferens",
+              "name": "输精管末端"
+            },
+            {
+              "id": "urethra-top",
+              "name": "尿道（上段）"
+            },
+            {
+              "id": "urethra-bottom",
+              "name": "尿道（下段）"
+            }
+          ],
+          "gender": "male",
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=prostate&view=hero&load=0.5&labels=gland,median-groove"
+        }
+      ]
+    },
+    {
+      "disease": "膀胱癌",
+      "primary": "bladder",
+      "organs": [
+        {
+          "organ": "bladder",
+          "name": "膀胱",
+          "heroUrl": "?ui=0&portrait=1&organ=bladder&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=bladder&view=close",
+          "anchors": [
+            {
+              "id": "apex",
+              "name": "膀胱尖"
+            },
+            {
+              "id": "dome",
+              "name": "膀胱体"
+            },
+            {
+              "id": "urachus",
+              "name": "脐尿管索"
+            },
+            {
+              "id": "ureter-left",
+              "name": "输尿管（左）"
+            },
+            {
+              "id": "trigone",
+              "name": "膀胱三角"
+            },
+            {
+              "id": "ureteric-orifice",
+              "name": "输尿管口"
+            },
+            {
+              "id": "internal-urethral-orifice",
+              "name": "尿道内口"
+            },
+            {
+              "id": "urethra",
+              "name": "尿道"
+            },
+            {
+              "id": "bladder-neck",
+              "name": "膀胱颈"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=bladder&view=hero&load=0.5&labels=dome,trigone"
+        }
+      ]
+    },
+    {
+      "disease": "肾癌",
+      "primary": "kidney",
+      "organs": [
+        {
+          "organ": "kidney",
+          "name": "肾",
+          "heroUrl": "?ui=0&portrait=1&organ=kidney&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=kidney&view=close",
+          "anchors": [
+            {
+              "id": "kidney-body",
+              "name": "肾体"
+            },
+            {
+              "id": "upper-pole",
+              "name": "肾上极"
+            },
+            {
+              "id": "lower-pole",
+              "name": "肾下极"
+            },
+            {
+              "id": "hilum",
+              "name": "肾门"
+            },
+            {
+              "id": "adrenal",
+              "name": "肾上腺"
+            },
+            {
+              "id": "renal-vein",
+              "name": "肾静脉"
+            },
+            {
+              "id": "renal-artery",
+              "name": "肾动脉"
+            },
+            {
+              "id": "ureter",
+              "name": "输尿管"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=kidney&view=hero&load=0.5&labels=kidney-body,hilum"
+        }
+      ]
+    },
+    {
+      "disease": "骨相关",
+      "primary": "bone",
+      "optional": true,
+      "organs": [
+        {
+          "organ": "bone",
+          "name": "骨骼",
+          "heroUrl": "?ui=0&portrait=1&organ=bone&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=bone&view=close",
+          "anchors": [
+            {
+              "id": "femoral-head",
+              "name": "股骨头"
+            },
+            {
+              "id": "femoral-neck",
+              "name": "股骨颈"
+            },
+            {
+              "id": "greater-trochanter",
+              "name": "大转子"
+            },
+            {
+              "id": "lesser-trochanter",
+              "name": "小转子"
+            },
+            {
+              "id": "shaft",
+              "name": "股骨体"
+            },
+            {
+              "id": "linea-aspera",
+              "name": "粗线"
+            },
+            {
+              "id": "medial-condyle",
+              "name": "内侧髁"
+            },
+            {
+              "id": "lateral-condyle",
+              "name": "外侧髁"
+            },
+            {
+              "id": "patellar-surface",
+              "name": "髌面"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=bone&view=hero&load=0.5&labels=femoral-head,shaft"
+        }
+      ],
+      "note": "视业务是否纳入"
+    }
+  ],
+  "organs": {
+    "brain": {
+      "name": "大脑",
+      "anchors": [
+        {
+          "id": "frontal",
+          "name": "额叶"
+        },
+        {
+          "id": "parietal",
+          "name": "顶叶"
+        },
+        {
+          "id": "temporal",
+          "name": "颞叶"
+        },
+        {
+          "id": "occipital",
+          "name": "枕叶"
+        },
+        {
+          "id": "cerebellum",
+          "name": "小脑"
+        },
+        {
+          "id": "brainstem",
+          "name": "脑干"
+        },
+        {
+          "id": "mca-territory",
+          "name": "大脑中动脉供血区"
+        },
+        {
+          "id": "longitudinal-fissure",
+          "name": "大脑纵裂"
+        }
+      ]
+    },
+    "eye": {
+      "name": "眼",
+      "anchors": [
+        {
+          "id": "cornea",
+          "name": "角膜"
+        },
+        {
+          "id": "iris",
+          "name": "虹膜"
+        },
+        {
+          "id": "pupil",
+          "name": "瞳孔"
+        },
+        {
+          "id": "sclera",
+          "name": "巩膜"
+        },
+        {
+          "id": "optic-nerve",
+          "name": "视神经"
+        },
+        {
+          "id": "rectus-superior",
+          "name": "上直肌"
+        },
+        {
+          "id": "rectus-lateral",
+          "name": "外直肌"
+        },
+        {
+          "id": "rectus-inferior",
+          "name": "下直肌"
+        }
+      ]
+    },
+    "thyroid": {
+      "name": "甲状腺",
+      "anchors": [
+        {
+          "id": "left-lobe",
+          "name": "左叶"
+        },
+        {
+          "id": "right-lobe",
+          "name": "右叶"
+        },
+        {
+          "id": "isthmus",
+          "name": "峡部"
+        },
+        {
+          "id": "upper-pole",
+          "name": "上极"
+        },
+        {
+          "id": "pyramidal-lobe",
+          "name": "锥状叶"
+        },
+        {
+          "id": "parathyroid",
+          "name": "甲状旁腺"
+        }
+      ]
+    },
+    "carotid": {
+      "name": "颈动脉",
+      "anchors": [
+        {
+          "id": "cca",
+          "name": "颈总动脉"
+        },
+        {
+          "id": "bifurcation",
+          "name": "颈动脉分叉处"
+        },
+        {
+          "id": "carotid-sinus",
+          "name": "颈动脉窦"
+        },
+        {
+          "id": "ica",
+          "name": "颈内动脉"
+        },
+        {
+          "id": "eca",
+          "name": "颈外动脉"
+        },
+        {
+          "id": "ijv",
+          "name": "颈内静脉"
+        },
+        {
+          "id": "vagus",
+          "name": "迷走神经"
+        }
+      ]
+    },
+    "heart": {
+      "name": "心脏",
+      "anchors": [
+        {
+          "id": "lv",
+          "name": "左心室"
+        },
+        {
+          "id": "rv",
+          "name": "右心室"
+        },
+        {
+          "id": "apex",
+          "name": "心尖"
+        },
+        {
+          "id": "aorta",
+          "name": "主动脉弓"
+        },
+        {
+          "id": "lad",
+          "name": "冠状动脉前降支"
+        },
+        {
+          "id": "rca",
+          "name": "右冠状动脉"
+        },
+        {
+          "id": "svc",
+          "name": "上腔静脉"
+        },
+        {
+          "id": "pulmonary-trunk",
+          "name": "肺动脉干"
+        },
+        {
+          "id": "laa",
+          "name": "左心耳"
+        }
+      ]
+    },
+    "lungs": {
+      "name": "肺",
+      "anchors": [
+        {
+          "id": "trachea",
+          "name": "气管"
+        },
+        {
+          "id": "carina",
+          "name": "气管隆突"
+        },
+        {
+          "id": "right-apex",
+          "name": "右肺尖"
+        },
+        {
+          "id": "right-upper",
+          "name": "右肺上叶"
+        },
+        {
+          "id": "right-middle",
+          "name": "右肺中叶"
+        },
+        {
+          "id": "right-lower",
+          "name": "右肺下叶"
+        },
+        {
+          "id": "left-upper",
+          "name": "左肺上叶"
+        },
+        {
+          "id": "lingula",
+          "name": "左肺小舌"
+        },
+        {
+          "id": "left-lower",
+          "name": "左肺下叶"
+        },
+        {
+          "id": "left-hilum",
+          "name": "左肺门"
+        }
+      ]
+    },
+    "breast": {
+      "name": "乳腺",
+      "anchors": [
+        {
+          "id": "nipple",
+          "name": "乳头"
+        },
+        {
+          "id": "areola",
+          "name": "乳晕"
+        },
+        {
+          "id": "gland-lobe",
+          "name": "腺叶（浆果簇）"
+        },
+        {
+          "id": "lobe-lower",
+          "name": "腺叶（下方）"
+        },
+        {
+          "id": "lactiferous-duct",
+          "name": "输乳管"
+        },
+        {
+          "id": "fat-bed",
+          "name": "脂肪床"
+        },
+        {
+          "id": "skin-cut",
+          "name": "皮肤切缘"
+        }
+      ]
+    },
+    "esophagus": {
+      "name": "食管",
+      "anchors": [
+        {
+          "id": "upper-end",
+          "name": "咽食管交界"
+        },
+        {
+          "id": "cervical",
+          "name": "颈段"
+        },
+        {
+          "id": "aortic-constriction",
+          "name": "支气管主动脉狭窄"
+        },
+        {
+          "id": "thoracic",
+          "name": "胸段"
+        },
+        {
+          "id": "hiatus",
+          "name": "膈食管裂孔"
+        },
+        {
+          "id": "cardia",
+          "name": "贲门（下端）"
+        }
+      ]
+    },
+    "stomach": {
+      "name": "胃",
+      "anchors": [
+        {
+          "id": "esophagus-cut",
+          "name": "食管断端"
+        },
+        {
+          "id": "cardia",
+          "name": "贲门"
+        },
+        {
+          "id": "fundus",
+          "name": "胃底"
+        },
+        {
+          "id": "body",
+          "name": "胃体"
+        },
+        {
+          "id": "greater-curvature",
+          "name": "胃大弯"
+        },
+        {
+          "id": "lesser-curvature",
+          "name": "胃小弯"
+        },
+        {
+          "id": "antrum",
+          "name": "胃窦"
+        },
+        {
+          "id": "pylorus",
+          "name": "幽门"
+        },
+        {
+          "id": "duodenum",
+          "name": "十二指肠"
+        }
+      ]
+    },
+    "liver": {
+      "name": "肝",
+      "anchors": [
+        {
+          "id": "right-lobe",
+          "name": "肝右叶"
+        },
+        {
+          "id": "left-lobe",
+          "name": "肝左叶"
+        },
+        {
+          "id": "falciform-ligament",
+          "name": "镰状韧带"
+        },
+        {
+          "id": "porta-hepatis",
+          "name": "肝门（门静脉）"
+        },
+        {
+          "id": "gallbladder-fundus",
+          "name": "胆囊底"
+        },
+        {
+          "id": "ivc",
+          "name": "下腔静脉"
+        },
+        {
+          "id": "hepatic-artery",
+          "name": "肝动脉"
+        },
+        {
+          "id": "bile-duct",
+          "name": "胆总管"
+        }
+      ]
+    },
+    "gallbladder": {
+      "name": "胆囊",
+      "anchors": [
+        {
+          "id": "fundus",
+          "name": "胆囊底"
+        },
+        {
+          "id": "body",
+          "name": "胆囊体"
+        },
+        {
+          "id": "neck",
+          "name": "胆囊颈"
+        },
+        {
+          "id": "cystic-duct",
+          "name": "胆囊管（螺旋襞）"
+        },
+        {
+          "id": "hepatic-duct",
+          "name": "肝总管"
+        },
+        {
+          "id": "common-bile-duct",
+          "name": "胆总管"
+        },
+        {
+          "id": "hepatic-duct-stub",
+          "name": "肝管"
+        }
+      ]
+    },
+    "intestine": {
+      "name": "肠道",
+      "anchors": [
+        {
+          "id": "cecum",
+          "name": "盲肠"
+        },
+        {
+          "id": "appendix",
+          "name": "阑尾"
+        },
+        {
+          "id": "ascending-colon",
+          "name": "升结肠"
+        },
+        {
+          "id": "hepatic-flexure",
+          "name": "结肠肝曲"
+        },
+        {
+          "id": "transverse-colon",
+          "name": "横结肠"
+        },
+        {
+          "id": "splenic-flexure",
+          "name": "结肠脾曲"
+        },
+        {
+          "id": "descending-colon",
+          "name": "降结肠"
+        },
+        {
+          "id": "sigmoid-colon",
+          "name": "乙状结肠"
+        },
+        {
+          "id": "rectum",
+          "name": "直肠"
+        },
+        {
+          "id": "small-intestine",
+          "name": "空回肠"
+        },
+        {
+          "id": "ileocecal-valve",
+          "name": "回盲部"
+        }
+      ]
+    },
+    "kidney": {
+      "name": "肾",
+      "anchors": [
+        {
+          "id": "kidney-body",
+          "name": "肾体"
+        },
+        {
+          "id": "upper-pole",
+          "name": "肾上极"
+        },
+        {
+          "id": "lower-pole",
+          "name": "肾下极"
+        },
+        {
+          "id": "hilum",
+          "name": "肾门"
+        },
+        {
+          "id": "adrenal",
+          "name": "肾上腺"
+        },
+        {
+          "id": "renal-vein",
+          "name": "肾静脉"
+        },
+        {
+          "id": "renal-artery",
+          "name": "肾动脉"
+        },
+        {
+          "id": "ureter",
+          "name": "输尿管"
+        }
+      ]
+    },
+    "uterus": {
+      "name": "子宫",
+      "anchors": [
+        {
+          "id": "fundus",
+          "name": "宫底"
+        },
+        {
+          "id": "body",
+          "name": "宫体"
+        },
+        {
+          "id": "isthmus",
+          "name": "子宫峡部"
+        },
+        {
+          "id": "cervix",
+          "name": "宫颈"
+        },
+        {
+          "id": "vaginal-cuff",
+          "name": "阴道袖口"
+        },
+        {
+          "id": "fallopian-tube",
+          "name": "输卵管"
+        },
+        {
+          "id": "ampulla",
+          "name": "输卵管壶腹部"
+        },
+        {
+          "id": "fimbriae",
+          "name": "输卵管伞"
+        },
+        {
+          "id": "ovary",
+          "name": "卵巢"
+        },
+        {
+          "id": "round-ligament",
+          "name": "子宫圆韧带"
+        }
+      ]
+    },
+    "cervix": {
+      "name": "宫颈",
+      "anchors": [
+        {
+          "id": "external-os",
+          "name": "宫颈外口"
+        },
+        {
+          "id": "portio",
+          "name": "宫颈阴道部"
+        },
+        {
+          "id": "fornix",
+          "name": "阴道穹隆"
+        },
+        {
+          "id": "cuff-fold",
+          "name": "阴道袖口皱襞"
+        },
+        {
+          "id": "cuff-inner",
+          "name": "内壁环沟"
+        }
+      ]
+    },
+    "bladder": {
+      "name": "膀胱",
+      "anchors": [
+        {
+          "id": "apex",
+          "name": "膀胱尖"
+        },
+        {
+          "id": "dome",
+          "name": "膀胱体"
+        },
+        {
+          "id": "urachus",
+          "name": "脐尿管索"
+        },
+        {
+          "id": "ureter-left",
+          "name": "输尿管（左）"
+        },
+        {
+          "id": "trigone",
+          "name": "膀胱三角"
+        },
+        {
+          "id": "ureteric-orifice",
+          "name": "输尿管口"
+        },
+        {
+          "id": "internal-urethral-orifice",
+          "name": "尿道内口"
+        },
+        {
+          "id": "urethra",
+          "name": "尿道"
+        },
+        {
+          "id": "bladder-neck",
+          "name": "膀胱颈"
+        }
+      ]
+    },
+    "prostate": {
+      "name": "前列腺",
+      "anchors": [
+        {
+          "id": "gland",
+          "name": "前列腺腺体"
+        },
+        {
+          "id": "median-groove",
+          "name": "正中纵沟"
+        },
+        {
+          "id": "apex",
+          "name": "前列腺尖"
+        },
+        {
+          "id": "base",
+          "name": "前列腺底"
+        },
+        {
+          "id": "seminal-vesicle",
+          "name": "精囊"
+        },
+        {
+          "id": "vas-deferens",
+          "name": "输精管末端"
+        },
+        {
+          "id": "urethra-top",
+          "name": "尿道（上段）"
+        },
+        {
+          "id": "urethra-bottom",
+          "name": "尿道（下段）"
+        }
+      ]
+    },
+    "bone": {
+      "name": "骨骼",
+      "anchors": [
+        {
+          "id": "femoral-head",
+          "name": "股骨头"
+        },
+        {
+          "id": "femoral-neck",
+          "name": "股骨颈"
+        },
+        {
+          "id": "greater-trochanter",
+          "name": "大转子"
+        },
+        {
+          "id": "lesser-trochanter",
+          "name": "小转子"
+        },
+        {
+          "id": "shaft",
+          "name": "股骨体"
+        },
+        {
+          "id": "linea-aspera",
+          "name": "粗线"
+        },
+        {
+          "id": "medial-condyle",
+          "name": "内侧髁"
+        },
+        {
+          "id": "lateral-condyle",
+          "name": "外侧髁"
+        },
+        {
+          "id": "patellar-surface",
+          "name": "髌面"
+        }
+      ]
+    }
+  }
+}

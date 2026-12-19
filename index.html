@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Procedural 3D human organ gallery in the browser (three.js + SDF + marching tetrahedra). 18 organs, anatomy anchors, Chinese labels, portrait video presets, risk-load effects." />
+    <title>Organ Lab · Procedural 3D Human Organs · 拟真器官图鉴</title>
+    <link rel="stylesheet" href="/src/organ-lab/lab.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="gl"></canvas>
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">拟真器官 Lab <span class="no" id="organNo">05 / 18</span></div>
+          <h1><span id="organName">心脏</span> <span class="en" id="organEn">HEART</span></h1>
+          <p id="organDetail" class="desc">—</p>
+        </div>
+        <div class="meta">
+          <div>风格 A · 半写实玩具解剖 · 哑光软胶 / 珊瑚色系</div>
+          <div>形态：SDF + Marching Tetrahedra · 扫掠管 · 顶点着色</div>
+          <div id="stats" class="stats">—</div>
+        </div>
+      </header>
+
+      <aside class="rail" id="rail" aria-label="器官列表"></aside>
+
+      <nav class="views" id="viewNav" aria-label="视角">
+        <button data-view="front" class="on">前面观</button>
+        <button data-view="back">后面观</button>
+        <button data-view="left34">左前 45°</button>
+        <button data-view="right34">右前 45°</button>
+        <button data-view="top">顶部观</button>
+        <button data-view="close">特写</button>
+      </nav>
+
+      <div class="hint" id="hint"></div>
+      <div id="loader"><div class="ring"></div><p id="loaderText">正在生成模型…</p></div>
+    </div>
+    <script type="module" src="/src/organ-lab/main.js"></script>
+  </body>
+</html>

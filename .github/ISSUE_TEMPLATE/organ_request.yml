@@ -1,0 +1,39 @@
+name: 🫀 New organ / anatomy improvement
+description: Request a new organ, or suggest an anatomical correction
+labels: [organ, anatomy]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - New organ
+        - Improve an existing organ's anatomy
+        - Add / fix anchors or labels
+        - New effect or camera feature
+    validations:
+      required: true
+  - type: input
+    id: organ
+    attributes:
+      label: Organ (id or name)
+      placeholder: "e.g. pancreas / spleen / lungs (fissures)"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What is wrong or missing, and what should it look like?
+      description: Mention key landmarks, proportions, lobes/segments, colour cues.
+    validations:
+      required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: References
+      description: Public-domain plates (e.g. Gray's Anatomy 1918), textbook figures, sketches, links.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to implement it yourself?
+      options: ["Yes, I can open a PR", "Maybe, with guidance", "No — just suggesting"]

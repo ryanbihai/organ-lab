@@ -1,0 +1,36 @@
+name: 🐞 Bug report
+description: Something renders wrong, crashes, or behaves unexpectedly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Screenshots and the URL (or organ id + view + params) make fixes much faster.
+  - type: input
+    id: organ
+    attributes:
+      label: Organ id(s)
+      placeholder: "e.g. lungs, heart"
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: URL parameters / API call
+      placeholder: "?ui=0&portrait=1&organ=lung&view=hero  or  __organLab.trigger('smoke')"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / what did you expect?
+      placeholder: Describe the visual artefact, error message or wrong behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "Browser + OS, GPU, screen size, deployed site or local dev, console errors"
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots / recordings
+      description: Drag images or a short GIF here.
