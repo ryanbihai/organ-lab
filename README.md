@@ -25,7 +25,9 @@ Medical 3D assets are usually either hyper-realistic (intimidating for general e
 - **Deterministic Timeline (`seek(t)`)** — Zero randomness. Every heartbeat, particle, scan ring, and camera move is a pure function of `t`, making frame-accurate video rendering and byte-identical snapshots effortless.
 
 <p align="center">
-  <img src="docs/assets/demo-orbit.gif" width="320" alt="Heart in orbit shot with warm load glow" />
+  <img src="docs/assets/showcase.gif" width="280" alt="Organ Lab 18-organ procedural showcase" />
+  &nbsp;&nbsp;
+  <img src="docs/assets/demo-orbit.gif" width="280" alt="Heart in orbit shot with warm load glow" />
 </p>
 
 ---
