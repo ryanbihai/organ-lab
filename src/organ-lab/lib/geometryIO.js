@@ -2,6 +2,7 @@
 // 主线程按原材质重建（clay 材质走同一缓存单例，其余按参数描述重建一次并缓存）。
 import * as THREE from 'three';
 import { clayMat } from './organKit.js';
+import { enhanceOrganicMat } from './organMaterial.js';
 
 function f32(arr, itemSize, count) {
   if (arr instanceof Float32Array && itemSize === 3 && arr.length === count * 3) return new Float32Array(arr);
@@ -98,6 +99,7 @@ export function materialFromDescriptor(desc) {
     emissive: new THREE.Color(desc.emissive), emissiveIntensity: desc.emissiveIntensity,
   });
   m.name = `rebuilt:${key.length}:${desc.color.toString(16)}`;
+  enhanceOrganicMat(m, 'tissue');
   _matCache.set(key, m);
   return m;
 }

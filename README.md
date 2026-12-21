@@ -125,7 +125,7 @@ npm run build       # production build into dist/ (relative base, works on any s
 | `load` | `0..1` | Warm load glow + faster physiological rhythm |
 | `shot` | `pushIn` `orbit` `tiltUp` | Camera move; paired with `dur`, `amp`, `amount`, `loop`, `t0` |
 | `t` | seconds | Freeze deterministic timeline at `t` (implies paused) |
-| `quality` / `dpr` | `low` `high` / number | Low-spec mode (pixel-ratio 1, 1024 shadows, AO off) / pixel-ratio cap |
+| `quality` / `dpr` | `low` `balanced` `high` / number | Quality tier. Default auto-detects the GPU: software → `low` (pixel ratio 1, 1024² shadows, AO off); integrated GPU → `balanced` (half-res 8-sample AO, 2048² shadows, pixel ratio ≤ 1.5 with adaptive scaling down to 0.5× under sustained low FPS); discrete GPU / Apple Silicon → `high` (full-res 16-sample AO, 4096² shadows). `?dpr=` pins the pixel-ratio cap and disables adaptive scaling |
 | `gender` | `female` `male` | Hide opposite-gender organs in the gallery rail (`breast / uterus / cervix` ↔ `prostate`) |
 
 </details>
@@ -180,7 +180,9 @@ src/organ-lab/
   main.js                      app: camera, timeline, anchors, FX, background, quality, API
   organs/<id>.js               18 procedural organ definitions (+ anchors + metadata)
   heart/                       heart SDF / swept vessels / geometry helpers
-  lib/organKit.js              SDF <-> mesh toolbox: sdfMesh, addSweep, addCap, addTorus, paint, ...
+  lib/organKit.js              SDF <-> mesh toolbox: sdfMesh, addSweep, addCap, addTorus, paint, clayMat/solidMat ...
+  lib/organMaterial.js         shader patch on the clay material: wet/dry roughness patches, micro-grain bump, warm grazing-angle scatter
+  lib/studioEnv.js             procedural warm studio PMREM used for specular reflections only
   lib/prebaked.js              binary geometry loader (typed-array views, zero copy)
   lib/geometryIO.js            worker transfer format + material descriptors
   lib/organWorkerPool.js       Web Worker build pool (fallback when prebake is missing)
@@ -189,7 +191,7 @@ src/organ-lab/
   effects.js                   load layer + particles (pure functions of t)
   overlay.js                   anchor dots + leader-line labels
   lab.css
-src/post/composer.js           AO + bloom + SMAA + linear tone mapping
+src/post/composer.js           N8AO (half-res by default) + bloom + SMAA + linear tone mapping
 src/config/palette.js
 public/organ-lab/hra-map.json  topic -> organ -> view -> anchors -> effect mapping
 scripts/prebake_organs.mjs     bake all organs into a compact binary

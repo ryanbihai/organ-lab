@@ -10,6 +10,7 @@ import { PrebakedStore } from './lib/prebaked.js';
 import { LoadFX, beatWave, frac } from './effects.js';
 import { PORTRAIT_VIEWS, resolvePortraitDef, fitPortraitPose, offsetDir } from './portrait.js';
 import { AnchorLayer } from './overlay.js';
+import { makeStudioEnv } from './lib/studioEnv.js';
 
 const Q = new URLSearchParams(location.search);
 const TAU = Math.PI * 2;
@@ -56,6 +57,18 @@ function makeBackdrop() {
 const backdropTex = makeBackdrop();
 const scene = new THREE.Scene();
 scene.background = bgMode === 'default' ? backdropTex : bgMode === 'transparent' ? null : bgColor;
+
+// ---------- 环境反射：程序化暖色摄影棚（湿润/清漆高光随视角滑动）；?env=0 可关闭 ----------
+let studioEnv = null;
+if (Q.get('env') !== '0') {
+  try {
+    studioEnv = makeStudioEnv(renderer);
+    scene.environment = studioEnv;
+    scene.environmentIntensity = Q.has('envi') ? Math.max(0, parseFloat(Q.get('envi')) || 0) : 0.85;
+  } catch (err) {
+    console.warn('[organ-lab] studio env unavailable:', err && err.message);
+  }
+}
 
 const camera = new THREE.PerspectiveCamera(27, window.innerWidth / window.innerHeight, 0.1, 220);
 const controls = new OrbitControls(camera, canvas);
@@ -204,7 +217,7 @@ const VIEW_LABELS = VIEW_LABELS_I18N.zh;
 let curOrganId = 'heart';
 let gender = 'female';
 let portrait = Q.get('portrait') === '1';
-let quality = 'high';
+let quality = 'balanced'; // 'high' | 'balanced' | 'low'（init 中按 GPU 自动判定，可 ?quality= 指定）
 let dprCap = Q.has('dpr') ? Math.max(0.5, parseFloat(Q.get('dpr')) || 2) : 2;
 let galleryView = 'front';
 const cache = new Map();
@@ -215,6 +228,11 @@ let seekMode = false;
 let fps = 0, frames = 0, fpsT = 0;
 let lastNow = performance.now();
 let load = 0;
+// 自适应分辨率（仅 balanced 档且未显式指定 ?dpr= 时）：持续掉帧就按 0.85 步进降像素比，最低 0.5×
+const RENDER_SCALE_MIN = 0.5;
+let renderScale = 1;
+let perfWinT = 0, perfWinN = 0, perfSlow = 0, perfHoldUntil = 0;
+const ADAPTIVE_DPR = !Q.has('dpr');
 let fx = null;
 let shot = null;
 let visDirty = true;
@@ -273,8 +291,10 @@ function layoutStage() {
     document.documentElement.classList.remove('portrait-mode');
     stage.w = W; stage.h = H;
   }
-  const cap = quality === 'low' ? 1 : dprCap;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
+  // 像素比上限随画质档收紧：high≤2 · balanced≤1.5（可再自适应降到 0.7×）· low=1
+  const tierCap = quality === 'low' ? 1 : quality === 'balanced' ? Math.min(dprCap, 1.5) : dprCap;
+  const cap = tierCap * (quality === 'balanced' ? renderScale : 1);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Math.max(0.5, cap)));
   camera.aspect = stage.w / stage.h;
   camera.updateProjectionMatrix();
   renderer.setSize(stage.w, stage.h);
@@ -718,6 +738,7 @@ async function setOrganAsync(id, view) {
   onOrganShown(entry);
   applyView();
   hideLoader();
+  perfWinT = 0; perfWinN = 0; perfSlow = 0; // 切器官的编译卡顿不计入自适应判据
   window.__ready = true;
 }
 
@@ -817,7 +838,7 @@ function state() {
     t: +t.toFixed(3),
     playing: !seekMode,
     ready: !!window.__ready,
-    stage: { w: stage.w, h: stage.h, dpr: renderer.getPixelRatio() },
+    stage: { w: stage.w, h: stage.h, dpr: renderer.getPixelRatio(), scale: +renderScale.toFixed(3) },
     fit: lastFit,
   };
 }
@@ -858,13 +879,28 @@ function buildUI() {
   });
 }
 
+const SHADOW_SIZE = { high: 4096, balanced: 2048, low: 1024 };
 function setQuality(q) {
-  quality = q === 'low' ? 'low' : 'high';
-  key.shadow.mapSize.set(quality === 'low' ? 1024 : 4096, quality === 'low' ? 1024 : 4096);
+  quality = q === 'low' ? 'low' : q === 'high' ? 'high' : 'balanced';
+  const ss = SHADOW_SIZE[quality];
+  key.shadow.mapSize.set(ss, ss);
   if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+  post.setAOQuality(quality);
   post.ao.enabled = quality !== 'low';
   layoutStage();
   return quality;
+}
+
+// 按 GPU 自动选档：软件光栅 → low；Intel/移动端集成 GPU → balanced；独显 / Apple Silicon → high
+function detectQualityTier() {
+  try {
+    const gl = renderer.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+    if (/swiftshader|llvmpipe|softpipe|basic render/i.test(name)) return 'low';
+    if (/intel|uhd graphics|hd graphics|iris|mali|adreno|powervr/i.test(name)) return 'balanced';
+  } catch (_) { /* 取不到 GPU 信息时按 high 处理 */ }
+  return 'high';
 }
 
 function setPortrait(on) {
@@ -967,7 +1003,7 @@ const api = {
       built: [...cache.keys()],
       organTris: cache.get(curOrganId)?.tris,
       organBuildMs: Math.round(cache.get(curOrganId)?.buildMs ?? 0),
-      stage: { w: stage.w, h: stage.h, dpr: renderer.getPixelRatio() },
+      stage: { w: stage.w, h: stage.h, dpr: renderer.getPixelRatio(), scale: +renderScale.toFixed(3) },
       worker: pool ? !pool.broken : false,
     };
   },
@@ -985,9 +1021,7 @@ async function init() {
   if (bgMode === 'transparent') document.documentElement.classList.add('bg-transparent');
   const qg = Q.get('gender');
   if (qg === 'male' || qg === 'female') setGender(qg);
-  if (Q.get('quality')) setQuality(Q.get('quality'));
-  else if (typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4) setQuality('low');
-  else setQuality('high');
+  setQuality(Q.get('quality') || detectQualityTier());
   if (Q.get('anchors') === '1') overlay.setShowDots(true);
   const ql = Q.get('labels');
   if (ql === '1') overlay.setLabels(true);
@@ -1014,8 +1048,33 @@ async function init() {
 function frame() {
   requestAnimationFrame(frame);
   const now = performance.now();
-  const dt = Math.min(0.05, (now - lastNow) / 1000);
+  const rawDt = (now - lastNow) / 1000;
+  const dt = Math.min(0.05, rawDt);
   lastNow = now;
+  // 自适应分辨率：balanced 档连续两个 36 帧窗口平均帧间隔 > 18.5 ms（明显掉帧）才降像素比
+  if (ADAPTIVE_DPR && quality === 'balanced' && !seekMode && rawDt > 0 && rawDt < 0.25) {
+    perfWinT += rawDt; perfWinN++;
+    if (perfWinN >= 36) {
+      const avg = perfWinT / perfWinN;
+      perfWinT = 0; perfWinN = 0;
+      if (avg > 0.0185) perfSlow++; else perfSlow = 0;
+      if (perfSlow >= 2 && renderScale > RENDER_SCALE_MIN + 1e-3 && now >= perfHoldUntil) {
+        // 步进 0.85；若设备像素比低于档位上限导致这一步没有真正改变像素比，就继续再降，避免空转
+        const tierCapNow = Math.min(dprCap, 1.5);
+        const curDpr = renderer.getPixelRatio();
+        let next = renderScale;
+        for (let i = 0; i < 3; i++) {
+          next = Math.max(RENDER_SCALE_MIN, next * 0.85);
+          const eff = Math.min(window.devicePixelRatio || 1, tierCapNow * next);
+          if (eff < curDpr - 1e-3) break;
+        }
+        renderScale = next;
+        perfSlow = 0;
+        perfHoldUntil = now + 900;
+        layoutStage();
+      }
+    }
+  }
   if (!seekMode) t += dt;
   if (!seekMode) {
     if (shot) applyCameraAt(t);

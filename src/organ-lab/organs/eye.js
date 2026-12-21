@@ -222,7 +222,7 @@ function addMuscle(group, ctrl, name) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setIndex(idx);
   geo.computeBoundingSphere();
-  const mesh = new THREE.Mesh(geo, clayMat('tissue'));
+  const mesh = new THREE.Mesh(geo, clayMat('sclera'));
   mesh.name = name;
   mesh.castShadow = true; mesh.receiveShadow = true;
   group.add(mesh);
@@ -275,7 +275,7 @@ export default {
         c.lerp(_cHaze, 0.12 * hz);
       },
     });
-    const sclera = new THREE.Mesh(scleraGeo, clayMat('tissue'));
+    const sclera = new THREE.Mesh(scleraGeo, clayMat('sclera'));
     sclera.castShadow = true; sclera.receiveShadow = true; sclera.name = 'sclera';
     g.add(sclera);
 
@@ -291,7 +291,7 @@ export default {
         pts.push([Math.cos(a) * r2, Math.sin(a) * r2, zz]);
       });
       addSweep(g, {
-        pts, radii, color: COL.thinVein, kind: 'tissue', sdf: sphereSdf, push: 0.0022,
+        pts, radii, color: COL.thinVein, kind: 'sclera', sdf: sphereSdf, push: 0.0022,
         radial: 6, segT: 18, varAmp: 0.03, name: `sclera-vein-${i}`,
       });
     });

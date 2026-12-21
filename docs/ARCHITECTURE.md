@@ -14,6 +14,8 @@ index.html
        ├─ portrait.js     camera presets (hero / close) + fitPortraitPose()
        ├─ effects.js      LoadFX — warm aura, flow / beat / supply / smoke / scanSweep
        ├─ overlay.js      AnchorLayer — anchor dots + Chinese leader-line labels
+       ├─ lib/organMaterial.js  shader patch: wet/dry roughness, micro-grain bump, grazing-angle scatter
+       ├─ lib/studioEnv.js      procedural studio PMREM (specular reflection only)
        ├─ post/composer.js   N8AO + Bloom + SMAA + linear tone mapping
        └─ config/palette.js
 ```
@@ -32,8 +34,14 @@ A surface triangle count is approximately `6 × area / step²` — step size is 
 performance lever. Each organ module exports `{ id, name, en, detail, anchors, build() }`.
 
 **Style A** ("matte soft-vinyl toy anatomy"): `clayMat(kind)` with kinds `tissue / vessel / fat /
-bone / gloss` (all `MeshPhysicalMaterial`, `vertexColors: true`), `solidMat(hex, kind, opts)` for
+bone / gloss / sclera` (all `MeshPhysicalMaterial`, `vertexColors: true`), `solidMat(hex, kind, opts)` for
 untextured pieces, `paint(geo, color, {occ, fn})` for gradient + noise + cavity darkening.
+`enhanceOrganicMat()` (`lib/organMaterial.js`) patches the material shader (no textures, no UVs):
+object-space noise drives wet/dry roughness (and clearcoat roughness) patches, an fBm height field
+perturbs the normal through screen-space derivatives, and a warm fresnel term adds grazing-angle
+translucency. `lib/studioEnv.js` renders a warm studio PMREM that feeds specular IBL only (the
+diffuse IBL term is skipped so the flat-light palette stays unchanged). Everything is a pure
+function of vertex position — deterministic under `seek(t)`.
 The only texture in the project is the eye's procedural iris (`CanvasTexture`), which is why the
 eye is built at runtime instead of pre-baked.
 
@@ -134,8 +142,20 @@ to the subtitle-safe area.
 - `?bg=transparent` → renderer `alpha: true`, `scene.background = null`, the post-processing
   composer preserves alpha → RGBA PNG.
 - default → radial cream `CanvasTexture` backdrop + soft ground blob + shadow plane.
-- `?quality=low` / `setQuality('low')`: pixel ratio capped at 1, 1024² shadow map, N8AO pass
-  disabled. `?dpr=` caps device pixel ratio (default 2).
+- Quality tiers: `?quality=high|balanced|low` (or `setQuality(...)`). Default is auto-detected from
+  `WEBGL_debug_renderer_info`: software rasterizer → `low`; Intel / mobile integrated GPU →
+  `balanced`; discrete GPU / Apple Silicon → `high`.
+  - `high`: full-res N8AO (16 AO samples, 8 denoise samples, 2 iterations), 4096² shadow map,
+    pixel ratio ≤ 2.
+  - `balanced`: half-res N8AO (8 AO samples, 4 denoise samples, 1 iteration), 2048² shadow map,
+    pixel ratio ≤ 1.5; if interactive playback stays above ~20 ms/frame for two consecutive 36-frame
+    windows, `renderScale` steps down by 0.85 (floor 0.5×) and `post.setSize` reallocates. NB: `post.setSize(w, h)` must
+    only delegate to `composer.setSize` — `EffectComposer` already calls `pass.setSize` with the
+    drawing-buffer size (CSS × pixel ratio). Calling `ao.setSize(cssW, cssH)` afterwards overrides
+    N8AO's internal targets with CSS pixels and produces shifted/blurred grey ghosting whenever pixel
+    ratio ≠ 1.
+  - `low`: N8AO disabled, 1024² shadow map, pixel ratio 1.
+  `?dpr=` pins the pixel-ratio cap and disables adaptive scaling.
 
 ## 8. HRA map & export tooling
 

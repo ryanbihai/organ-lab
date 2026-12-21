@@ -15,8 +15,13 @@ export function createPost(renderer, scene, camera, w, h) {
   ao.configuration.distanceFalloff = 1.0;
   ao.configuration.intensity = 1.75;
   ao.configuration.color = new THREE.Color(P.aoWarm);
-  ao.configuration.halfRes = false;
   ao.configuration.gammaCorrection = false;
+  // 默认「均衡」档：半分辨率 AO + 深度感知上采样，采样数减半（16→8 / 8→4 / 迭代 2→1）
+  // 全屏 AO 是全片最大的单帧开销；high 档由 setAOQuality('high') 还原为全分辨率高采样。
+  ao.configuration.halfRes = true;
+  ao.configuration.aoSamples = 8;
+  ao.configuration.denoiseSamples = 4;
+  ao.configuration.denoiseIterations = 1;
   composer.addPass(ao);
 
   const bloom = new BloomEffect({
@@ -40,9 +45,19 @@ export function createPost(renderer, scene, camera, w, h) {
 
   return {
     composer, ao, bloom, effectPass,
+    /** 画质档：high = 全分辨率 AO 高采样；balanced = 半分辨率 AO 低采样（默认） */
+    setAOQuality(tier) {
+      const hi = tier === 'high';
+      ao.configuration.halfRes = !hi;
+      ao.configuration.aoSamples = hi ? 16 : 8;
+      ao.configuration.denoiseSamples = hi ? 8 : 4;
+      ao.configuration.denoiseIterations = hi ? 2 : 1;
+    },
     setSize(w, h) {
+      // 只交给 composer：它会按 renderer.getDrawingBufferSize()（CSS 尺寸 × 像素比）给每个 pass 设尺寸。
+      // 之前这里又用 CSS 像素调用 ao.setSize(w, h)，像素比 ≠ 1（125%/150% 缩放、Retina、自适应分辨率）时
+      // 会把 N8AO 的内部缓冲尺寸覆盖错（比深度缓冲小一圈），半分辨率路径下表现为灰色重影/错位模糊。
       composer.setSize(w, h);
-      ao.setSize(w, h);
     },
     setBloom(v) { bloom.intensity = v; },
   };

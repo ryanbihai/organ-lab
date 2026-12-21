@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smin, smax, sdSphere, sdEllipsoid, sdRoundCone, fbm, sdfGrad } from '../heart/heartSdf.js';
 import { marchTetrahedra, projectPoint, sweepTube, sampleRadii } from '../heart/heartGeometry.js';
+import { enhanceOrganicMat } from './organMaterial.js';
 export { smin, smax, sdSphere, sdEllipsoid, sdRoundCone, fbm, sdfGrad, marchTetrahedra, projectPoint, sweepTube, sampleRadii };
 
 export const TAU = Math.PI * 2;
@@ -26,6 +27,7 @@ const KINDS = {
   fat: { rough: 0.90, cc: 0.14, ccR: 0.62, sheen: 0.85, sheenColor: '#ffe9d4' },
   bone: { rough: 0.78, cc: 0.22, ccR: 0.50, sheen: 0.65, sheenColor: '#fff4e6' },
   gloss: { rough: 0.30, cc: 0.85, ccR: 0.18, sheen: 0.35, sheenColor: '#ffffff' },
+  sclera: { rough: 0.78, cc: 0.30, ccR: 0.50, sheen: 0.55, sheenColor: '#fff4ea' }, // 巩膜：比软组织更平滑湿润
 };
 const _mats = new Map();
 export function clayMat(kind = 'tissue') {
@@ -38,6 +40,7 @@ export function clayMat(kind = 'tissue') {
     side: THREE.DoubleSide, // 双面渲染（剖开结构 / 薄壁更稳）
   });
   m.name = `clay:${kind}`; // 供 Worker 序列化识别（重建时复用同一缓存材质）
+  enhanceOrganicMat(m, KINDS[kind] ? kind : 'tissue');
   _mats.set(kind, m);
   return m;
 }
@@ -57,6 +60,7 @@ export function solidMat(hex, kind = 'tissue', opts = {}) {
   });
   if (opts.emissive) { m.emissive = new THREE.Color(opts.emissive); m.emissiveIntensity = opts.emiInt ?? 0.6; }
   m.name = `solid:${key}`;
+  enhanceOrganicMat(m, KINDS[kind] ? kind : 'tissue');
   _solids.set(key, m);
   return m;
 }
