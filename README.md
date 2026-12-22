@@ -6,7 +6,7 @@
 [![Assets: CC BY 4.0](https://img.shields.io/badge/models%20%26%20docs-CC%20BY%204.0-lightgrey.svg)](LICENSE-ASSETS.md)
 [![three.js](https://img.shields.io/badge/three.js-r187-black?logo=threedotjs&logoColor=white)](https://threejs.org/)
 
-**18 human organs. Zero `.glb` files. Zero textures. 100% procedural code in the browser.**
+**26 human organs. Zero `.glb` files. Zero textures. 100% procedural code in the browser.**
 
 Every organ in Organ Lab is generated purely from math—signed distance fields (SDF) meshed with marching tetrahedra, Catmull-Rom swept tubes, and vertex painting—rendered in a unified, approachable matte **"soft-vinyl toy anatomy"** aesthetic.
 
@@ -20,13 +20,13 @@ Every organ in Organ Lab is generated purely from math—signed distance fields 
 
 Medical 3D assets are usually either hyper-realistic (intimidating for general education), heavy to bundle, or locked behind restrictive licenses. Organ Lab solves this with code:
 
-- **100% Procedural (~1.9M triangles)** — 18 organs (`20k`–`247k` triangles each) built via `organKit.js`, with a pre-baked binary (`organs.bin`, 30.9 MB) for instant loading and automatic Web Worker fallback.
+- **100% Procedural (~3.0M triangles)** — 26 organs (`20k`–`247k` triangles each) built via `organKit.js`, with a pre-baked binary (`organs.bin`, 50.3 MB) for instant loading and automatic Web Worker fallback.
 - **Friendly, Non-Alarmist Visual Language** — Matte coral/clay tones with a warm educational **Load / Risk Layer** (`setLoad(0..1)`) and mechanism animations (`beat`, `flow`, `supply`, `smoke`, `scanSweep`)—intentionally avoiding graphic lesions or alarm red.
-- **145 Queryable Anatomy Anchors** — `getAnchors()` returns exact 2D screen coordinates, 3D world positions, and ray-cast occlusion status, plus auto-laid-out leader-line labels (`?labels=1`).
+- **207 Queryable Anatomy Anchors** — `getAnchors()` returns exact 2D screen coordinates, 3D world positions, and ray-cast occlusion status, plus auto-laid-out leader-line labels (`?labels=1`).
 - **Deterministic Timeline (`seek(t)`)** — Zero randomness. Every heartbeat, particle, scan ring, and camera move is a pure function of `t`, making frame-accurate video rendering and byte-identical snapshots effortless.
 
 <p align="center">
-  <img src="docs/assets/showcase-4x3.gif" width="520" alt="Organ Lab 18-organ procedural 3D showcase" />
+  <img src="docs/assets/showcase-4x3.gif" width="520" alt="Organ Lab 26-organ procedural 3D showcase" />
 </p>
 <p align="center">
   <strong>Full 1080p Showcase Videos (with music):</strong>
@@ -42,7 +42,7 @@ Medical 3D assets are usually either hyper-realistic (intimidating for general e
 
 ## 🎯 Built for Three Workflows
 
-1. **Interactive Web Anatomy Viewer** — Browse 18 organs across 6 classic camera views (`front`, `back`, `left34`, `right34`, `top`, `close`), switch UI language (`EN / 中文`), filter by biological sex (`?gender=female|male`), and inspect anatomical parts.
+1. **Interactive Web Anatomy Viewer** — Browse 26 organs across 6 classic camera views (`front`, `back`, `left34`, `right34`, `top`, `close`), switch UI language (`EN / 中文`), filter by biological sex (`?gender=female|male`), and inspect anatomical parts.
 2. **Clean Plates for Video & Motion Graphics** — Switch to 9:16 portrait framing (`?ui=0&portrait=1&view=hero`), solid `#fef7e4` or RGBA transparent backgrounds (`?bg=transparent`), deterministic camera moves (`orbit`, `pushIn`, `tiltUp`), and batch 4K/sequence exports.
 3. **Procedural SDF Reference Kit** — Learn or reuse `src/organ-lab/lib/organKit.js` (`sdfMesh`, `addSweep`, `addCap`, `addTorus`, `paint`) to build organic Three.js geometry without external modeling pipelines.
 
@@ -81,29 +81,37 @@ npm run build       # production build into dist/ (relative base, works on any s
 
 ---
 
-## 🫀 The 18 Organs
+## 🫀 The 26 Organs
 
 | # | id | Organ | 名称 | Triangles | Anchors |
 |---|---|---|---:|---:|---:|
 | 01 | `brain` | Brain | 大脑 | 193,198 | 8 |
 | 02 | `eye` | Eye | 眼 | 20,548 | 8 |
-| 03 | `thyroid` | Thyroid | 甲状腺 | 120,416 | 6 |
-| 04 | `carotid` | Carotid artery | 颈动脉 | 54,278 | 7 |
-| 05 | `heart` | Heart | 心脏 | 131,136 | 9 |
-| 06 | `lungs` | Lungs | 肺 | 247,236 | 10 |
-| 07 | `breast` | Breast (sagittal section) | 乳腺 | 203,428 | 7 |
-| 08 | `esophagus` | Esophagus | 食管 | 20,920 | 6 |
-| 09 | `stomach` | Stomach | 胃 | 87,050 | 9 |
-| 10 | `liver` | Liver | 肝 | 81,760 | 8 |
-| 11 | `gallbladder` | Gallbladder | 胆囊 | 68,540 | 7 |
-| 12 | `intestine` | Intestines | 肠道 | 54,264 | 11 |
-| 13 | `kidney` | Kidney | 肾 | 109,434 | 8 |
-| 14 | `uterus` | Uterus | 子宫 | 125,452 | 10 |
-| 15 | `cervix` | Cervix | 宫颈 | 124,444 | 5 |
-| 16 | `bladder` | Bladder | 膀胱 | 112,082 | 9 |
-| 17 | `prostate` | Prostate | 前列腺 | 68,760 | 8 |
-| 18 | `bone` | Femur | 股骨 | 85,308 | 9 |
-| | | **Total** | | **1,908,254** | **145** |
+| 03 | `ear` | Ear | 耳 | 27,540 | 8 |
+| 04 | `nasopharynx` | Nasopharynx & throat | 鼻咽与咽喉 | 134,268 | 8 |
+| 05 | `oral` | Tooth (molar section) | 口腔与牙齿 | 225,668 | 8 |
+| 06 | `thyroid` | Thyroid | 甲状腺 | 120,416 | 6 |
+| 07 | `carotid` | Carotid artery | 颈动脉 | 54,278 | 7 |
+| 08 | `heart` | Heart | 心脏 | 131,136 | 9 |
+| 09 | `lungs` | Lungs | 肺 | 247,236 | 10 |
+| 10 | `breast` | Breast (sagittal section) | 乳腺 | 203,428 | 7 |
+| 11 | `esophagus` | Esophagus | 食管 | 20,920 | 6 |
+| 12 | `stomach` | Stomach | 胃 | 87,050 | 9 |
+| 13 | `liver` | Liver | 肝 | 81,760 | 8 |
+| 14 | `gallbladder` | Gallbladder | 胆囊 | 68,540 | 7 |
+| 15 | `pancreas` | Pancreas | 胰腺 | 71,884 | 7 |
+| 16 | `spleen` | Spleen | 脾脏 | 82,908 | 8 |
+| 17 | `lymph` | Lymph node | 淋巴结 | 157,074 | 7 |
+| 18 | `intestine` | Intestines | 肠道 | 54,264 | 11 |
+| 19 | `kidney` | Kidney | 肾 | 109,434 | 8 |
+| 20 | `uterus` | Uterus | 子宫 | 125,452 | 10 |
+| 21 | `cervix` | Cervix | 宫颈 | 124,444 | 5 |
+| 22 | `bladder` | Bladder | 膀胱 | 112,082 | 9 |
+| 23 | `prostate` | Prostate | 前列腺 | 68,760 | 8 |
+| 24 | `spine` | Spine | 脊柱 | 204,844 | 8 |
+| 25 | `joint` | Knee joint | 膝关节 | 157,190 | 8 |
+| 26 | `bone` | Femur | 股骨 | 85,308 | 9 |
+| | | **Total** | | **2,969,630** | **207** |
 
 ---
 
@@ -167,7 +175,7 @@ python scripts/export_plates.py --bg transparent             # transparent RGBA 
 python scripts/export_plates.py --organs brain --seq --shot orbit --dur 4 --fps 30
 ```
 
-Also see `public/organ-lab/hra-map.json` for the built-in mapping of 14 health-education topics → organs → default views → anchors → effects.
+Also see `public/organ-lab/hra-map.json` for the built-in mapping of 22 health-education topics → organs → default views → anchors → effects.
 
 </details>
 
@@ -178,7 +186,7 @@ Also see `public/organ-lab/hra-map.json` for the built-in mapping of 14 health-e
 index.html                     single entry page (gallery + video presets)
 src/organ-lab/
   main.js                      app: camera, timeline, anchors, FX, background, quality, API
-  organs/<id>.js               18 procedural organ definitions (+ anchors + metadata)
+  organs/<id>.js               26 procedural organ definitions (+ anchors + metadata)
   heart/                       heart SDF / swept vessels / geometry helpers
   lib/organKit.js              SDF <-> mesh toolbox: sdfMesh, addSweep, addCap, addTorus, paint, clayMat/solidMat ...
   lib/organMaterial.js         shader patch on the clay material: wet/dry roughness patches, micro-grain bump, warm grazing-angle scatter
@@ -211,8 +219,8 @@ Deep dives: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/ADDING_AN_ORGA
 Contributions of all kinds are welcome—new organs, anatomical refinements, English anchor translations, mechanism effects, performance improvements, or tests. Check [CONTRIBUTING.md](CONTRIBUTING.md) and look for issues tagged **`good first issue`** / **`help wanted`**.
 
 High-impact areas looking for contributors:
-- **English anchor labels**: English translations for the 145 anatomy anchor names in `src/organ-lab/organs/*.js`.
-- **Missing organs**: pancreas, spleen, vascular tree, larynx, pituitary, skin cross-section, etc.
+- **English anchor labels**: English translations for the 207 anatomy anchor names in `src/organ-lab/organs/*.js`.
+- **Missing organs**: vascular tree, larynx (isolated), pituitary, skin cross-section, etc.
 - **Anatomical accuracy**: reviews and proportion sketches from clinicians or med students.
 - **Mechanism effects**: stomach peristalsis, liver warm load glow, kidney filtration pulses, etc.
 - **Performance & QA**: per-organ prebaked chunks for faster first paint, visual regression tests, and CI smoke checks.

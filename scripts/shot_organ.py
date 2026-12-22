@@ -16,8 +16,9 @@ SHOTS = os.path.join(ROOT, 'exports', 'shots')
 os.makedirs(SHOTS, exist_ok=True)
 URL = 'http://127.0.0.1:5173/'
 W, H = 1664, 928
-ORGANS = ['brain', 'eye', 'thyroid', 'carotid', 'heart', 'lungs', 'breast', 'esophagus', 'stomach', 'liver', 'gallbladder',
-          'intestine', 'kidney', 'uterus', 'cervix', 'bladder', 'prostate', 'bone']
+ORGANS = ['brain', 'eye', 'ear', 'nasopharynx', 'oral', 'thyroid', 'carotid', 'heart', 'lungs', 'breast', 'esophagus',
+          'stomach', 'liver', 'gallbladder', 'pancreas', 'spleen', 'lymph', 'intestine', 'kidney', 'uterus', 'cervix',
+          'bladder', 'prostate', 'spine', 'joint', 'bone']
 
 
 def font(sz=18):

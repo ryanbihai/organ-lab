@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "updated": "2026-12-19",
+  "version": "1.1",
+  "updated": "2026-12-22",
   "description": "HRA（健康风险测评）科普主题 → Organ Lab 器官 / 默认机位 / 常用锚点 / 默认负荷动效 映射表（仅用于健康科普短视频的镜头规划）",
   "entry": "https://ryanbihai.github.io/organ-lab/",
   "portrait": {
@@ -868,6 +868,406 @@
         }
       ],
       "note": "视业务是否纳入"
+    },
+    {
+      "disease": "听力与耳部健康",
+      "primary": "ear",
+      "organs": [
+        {
+          "organ": "ear",
+          "name": "耳",
+          "heroUrl": "?ui=0&portrait=1&organ=ear&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=ear&view=close",
+          "anchors": [
+            {
+              "id": "auricle",
+              "name": "耳廓"
+            },
+            {
+              "id": "external-canal",
+              "name": "外耳道"
+            },
+            {
+              "id": "tympanic-membrane",
+              "name": "鼓膜"
+            },
+            {
+              "id": "ossicles",
+              "name": "听小骨"
+            },
+            {
+              "id": "cochlea",
+              "name": "耳蜗"
+            },
+            {
+              "id": "semicircular-canals",
+              "name": "半规管"
+            },
+            {
+              "id": "vestibular-nerve",
+              "name": "听神经"
+            },
+            {
+              "id": "eustachian-tube",
+              "name": "咽鼓管"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=ear&view=hero&load=0.5&labels=cochlea,tympanic-membrane"
+        }
+      ],
+      "note": "对应听力初筛试验、耳鼻喉检查、耳鸣 / 听力下降"
+    },
+    {
+      "disease": "鼻咽与咽喉健康",
+      "primary": "nasopharynx",
+      "organs": [
+        {
+          "organ": "nasopharynx",
+          "name": "鼻咽与咽喉",
+          "heroUrl": "?ui=0&portrait=1&organ=nasopharynx&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=nasopharynx&view=close",
+          "anchors": [
+            {
+              "id": "nasal-cavity",
+              "name": "鼻腔"
+            },
+            {
+              "id": "turbinate",
+              "name": "鼻甲"
+            },
+            {
+              "id": "nasopharynx",
+              "name": "鼻咽"
+            },
+            {
+              "id": "eustachian-opening",
+              "name": "咽鼓管咽口"
+            },
+            {
+              "id": "tonsil",
+              "name": "扁桃体"
+            },
+            {
+              "id": "epiglottis",
+              "name": "会厌"
+            },
+            {
+              "id": "larynx",
+              "name": "喉（声带）"
+            },
+            {
+              "id": "trachea",
+              "name": "气管"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=nasopharynx&view=hero&load=0.5&labels=nasopharynx,turbinate"
+        }
+      ],
+      "note": "对应耳鼻喉检查、鼻咽癌 EB 病毒筛查、过敏性鼻炎 / 咽痛"
+    },
+    {
+      "disease": "口腔健康",
+      "primary": "oral",
+      "organs": [
+        {
+          "organ": "oral",
+          "name": "口腔与牙齿",
+          "heroUrl": "?ui=0&portrait=1&organ=oral&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=oral&view=close",
+          "anchors": [
+            {
+              "id": "crown",
+              "name": "牙冠"
+            },
+            {
+              "id": "enamel",
+              "name": "牙釉质"
+            },
+            {
+              "id": "dentin",
+              "name": "牙本质"
+            },
+            {
+              "id": "pulp",
+              "name": "牙髓"
+            },
+            {
+              "id": "root",
+              "name": "牙根"
+            },
+            {
+              "id": "gum",
+              "name": "牙龈"
+            },
+            {
+              "id": "alveolar-bone",
+              "name": "牙槽骨"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=oral&view=hero&load=0.5&labels=enamel,pulp"
+        }
+      ],
+      "note": "对应口腔科检查（牙体、牙周、口腔黏膜）、牙龈出血"
+    },
+    {
+      "disease": "胰腺与血糖代谢",
+      "primary": "pancreas",
+      "organs": [
+        {
+          "organ": "pancreas",
+          "name": "胰腺",
+          "heroUrl": "?ui=0&portrait=1&organ=pancreas&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=pancreas&view=close",
+          "anchors": [
+            {
+              "id": "head",
+              "name": "胰头"
+            },
+            {
+              "id": "uncinate-process",
+              "name": "钩突"
+            },
+            {
+              "id": "neck",
+              "name": "胰颈"
+            },
+            {
+              "id": "body",
+              "name": "胰体"
+            },
+            {
+              "id": "tail",
+              "name": "胰尾"
+            },
+            {
+              "id": "main-duct",
+              "name": "主胰管"
+            },
+            {
+              "id": "bile-duct",
+              "name": "胆总管"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=pancreas&view=hero&load=0.5&labels=main-duct,head"
+        }
+      ],
+      "note": "对应腹部彩超、上腹部 CT、空腹血糖 / 糖化血红蛋白 / C 肽、CA19-9、血淀粉酶"
+    },
+    {
+      "disease": "脾脏健康",
+      "primary": "spleen",
+      "organs": [
+        {
+          "organ": "spleen",
+          "name": "脾脏",
+          "heroUrl": "?ui=0&portrait=1&organ=spleen&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=spleen&view=close",
+          "anchors": [
+            {
+              "id": "diaphragmatic-surface",
+              "name": "膈面"
+            },
+            {
+              "id": "hilum",
+              "name": "脾门"
+            },
+            {
+              "id": "splenic-artery",
+              "name": "脾动脉"
+            },
+            {
+              "id": "splenic-vein",
+              "name": "脾静脉"
+            },
+            {
+              "id": "splenic-notch",
+              "name": "脾切迹"
+            },
+            {
+              "id": "superior-pole",
+              "name": "上极"
+            },
+            {
+              "id": "inferior-pole",
+              "name": "下极"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=spleen&view=hero&load=0.5&labels=hilum,splenic-notch"
+        }
+      ],
+      "note": "对应腹部彩超（肝胆胰脾双肾）、外科触诊（脾肿大 / 脾切迹）"
+    },
+    {
+      "disease": "淋巴结与免疫",
+      "primary": "lymph",
+      "organs": [
+        {
+          "organ": "lymph",
+          "name": "淋巴结",
+          "heroUrl": "?ui=0&portrait=1&organ=lymph&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=lymph&view=close",
+          "anchors": [
+            {
+              "id": "capsule",
+              "name": "被膜"
+            },
+            {
+              "id": "cortex",
+              "name": "皮质"
+            },
+            {
+              "id": "medulla",
+              "name": "髓质"
+            },
+            {
+              "id": "lymphoid-follicle",
+              "name": "淋巴滤泡"
+            },
+            {
+              "id": "hilum",
+              "name": "淋巴门"
+            },
+            {
+              "id": "afferent-vessel",
+              "name": "输入淋巴管"
+            },
+            {
+              "id": "efferent-vessel",
+              "name": "输出淋巴管"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=lymph&view=hero&load=0.5&labels=cortex,lymphoid-follicle"
+        }
+      ],
+      "note": "对应颈部 / 腋下 / 腹股沟淋巴结彩超、外科触诊（浅表淋巴结）"
+    },
+    {
+      "disease": "脊柱与骨骼健康",
+      "primary": "spine",
+      "organs": [
+        {
+          "organ": "spine",
+          "name": "脊柱",
+          "heroUrl": "?ui=0&portrait=1&organ=spine&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=spine&view=close",
+          "anchors": [
+            {
+              "id": "vertebral-body",
+              "name": "椎体"
+            },
+            {
+              "id": "intervertebral-disc",
+              "name": "椎间盘"
+            },
+            {
+              "id": "annulus-fibrosus",
+              "name": "纤维环"
+            },
+            {
+              "id": "nucleus-pulposus",
+              "name": "髓核"
+            },
+            {
+              "id": "spinal-cord",
+              "name": "脊髓"
+            },
+            {
+              "id": "nerve-root",
+              "name": "神经根"
+            },
+            {
+              "id": "spinous-process",
+              "name": "棘突"
+            },
+            {
+              "id": "transverse-process",
+              "name": "横突"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=spine&view=hero&load=0.5&labels=intervertebral-disc,nucleus-pulposus"
+        }
+      ],
+      "note": "对应颈椎 / 胸椎 / 腰椎 X 光·CT·MRI、骨密度（腰椎）；可与「骨相关」股骨串联"
+    },
+    {
+      "disease": "膝关节与骨关节健康",
+      "primary": "joint",
+      "organs": [
+        {
+          "organ": "joint",
+          "name": "膝关节",
+          "heroUrl": "?ui=0&portrait=1&organ=joint&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=joint&view=close",
+          "anchors": [
+            {
+              "id": "femur",
+              "name": "股骨"
+            },
+            {
+              "id": "femoral-condyle",
+              "name": "股骨髁"
+            },
+            {
+              "id": "tibia",
+              "name": "胫骨"
+            },
+            {
+              "id": "fibula",
+              "name": "腓骨"
+            },
+            {
+              "id": "patella",
+              "name": "髌骨"
+            },
+            {
+              "id": "meniscus",
+              "name": "半月板"
+            },
+            {
+              "id": "acl",
+              "name": "前交叉韧带"
+            },
+            {
+              "id": "cartilage",
+              "name": "关节软骨"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=joint&view=hero&load=0.5&labels=meniscus,acl"
+        }
+      ],
+      "note": "对应膝关节 / 踝关节正侧位片、关节疼痛、退行性变"
     }
   ],
   "organs": {
@@ -1538,6 +1938,294 @@
         {
           "id": "patellar-surface",
           "name": "髌面"
+        }
+      ]
+    },
+    "ear": {
+      "name": "耳",
+      "anchors": [
+        {
+          "id": "auricle",
+          "name": "耳廓"
+        },
+        {
+          "id": "external-canal",
+          "name": "外耳道"
+        },
+        {
+          "id": "tympanic-membrane",
+          "name": "鼓膜"
+        },
+        {
+          "id": "ossicles",
+          "name": "听小骨"
+        },
+        {
+          "id": "cochlea",
+          "name": "耳蜗"
+        },
+        {
+          "id": "semicircular-canals",
+          "name": "半规管"
+        },
+        {
+          "id": "vestibular-nerve",
+          "name": "听神经"
+        },
+        {
+          "id": "eustachian-tube",
+          "name": "咽鼓管"
+        }
+      ]
+    },
+    "nasopharynx": {
+      "name": "鼻咽与咽喉",
+      "anchors": [
+        {
+          "id": "nasal-cavity",
+          "name": "鼻腔"
+        },
+        {
+          "id": "turbinate",
+          "name": "鼻甲"
+        },
+        {
+          "id": "nasopharynx",
+          "name": "鼻咽"
+        },
+        {
+          "id": "eustachian-opening",
+          "name": "咽鼓管咽口"
+        },
+        {
+          "id": "tonsil",
+          "name": "扁桃体"
+        },
+        {
+          "id": "epiglottis",
+          "name": "会厌"
+        },
+        {
+          "id": "larynx",
+          "name": "喉（声带）"
+        },
+        {
+          "id": "trachea",
+          "name": "气管"
+        }
+      ]
+    },
+    "oral": {
+      "name": "口腔与牙齿",
+      "anchors": [
+        {
+          "id": "crown",
+          "name": "牙冠"
+        },
+        {
+          "id": "enamel",
+          "name": "牙釉质"
+        },
+        {
+          "id": "dentin",
+          "name": "牙本质"
+        },
+        {
+          "id": "pulp",
+          "name": "牙髓"
+        },
+        {
+          "id": "root",
+          "name": "牙根"
+        },
+        {
+          "id": "neck",
+          "name": "牙颈"
+        },
+        {
+          "id": "gum",
+          "name": "牙龈"
+        },
+        {
+          "id": "alveolar-bone",
+          "name": "牙槽骨"
+        }
+      ]
+    },
+    "pancreas": {
+      "name": "胰腺",
+      "anchors": [
+        {
+          "id": "head",
+          "name": "胰头"
+        },
+        {
+          "id": "uncinate-process",
+          "name": "钩突"
+        },
+        {
+          "id": "neck",
+          "name": "胰颈"
+        },
+        {
+          "id": "body",
+          "name": "胰体"
+        },
+        {
+          "id": "tail",
+          "name": "胰尾"
+        },
+        {
+          "id": "main-duct",
+          "name": "主胰管"
+        },
+        {
+          "id": "bile-duct",
+          "name": "胆总管"
+        }
+      ]
+    },
+    "spleen": {
+      "name": "脾脏",
+      "anchors": [
+        {
+          "id": "diaphragmatic-surface",
+          "name": "膈面"
+        },
+        {
+          "id": "visceral-surface",
+          "name": "脏面"
+        },
+        {
+          "id": "hilum",
+          "name": "脾门"
+        },
+        {
+          "id": "splenic-artery",
+          "name": "脾动脉"
+        },
+        {
+          "id": "splenic-vein",
+          "name": "脾静脉"
+        },
+        {
+          "id": "splenic-notch",
+          "name": "脾切迹"
+        },
+        {
+          "id": "superior-pole",
+          "name": "上极"
+        },
+        {
+          "id": "inferior-pole",
+          "name": "下极"
+        }
+      ]
+    },
+    "lymph": {
+      "name": "淋巴结",
+      "anchors": [
+        {
+          "id": "capsule",
+          "name": "被膜"
+        },
+        {
+          "id": "cortex",
+          "name": "皮质"
+        },
+        {
+          "id": "medulla",
+          "name": "髓质"
+        },
+        {
+          "id": "lymphoid-follicle",
+          "name": "淋巴滤泡"
+        },
+        {
+          "id": "hilum",
+          "name": "淋巴门"
+        },
+        {
+          "id": "afferent-vessel",
+          "name": "输入淋巴管"
+        },
+        {
+          "id": "efferent-vessel",
+          "name": "输出淋巴管"
+        }
+      ]
+    },
+    "spine": {
+      "name": "脊柱",
+      "anchors": [
+        {
+          "id": "vertebral-body",
+          "name": "椎体"
+        },
+        {
+          "id": "intervertebral-disc",
+          "name": "椎间盘"
+        },
+        {
+          "id": "annulus-fibrosus",
+          "name": "纤维环"
+        },
+        {
+          "id": "nucleus-pulposus",
+          "name": "髓核"
+        },
+        {
+          "id": "spinal-cord",
+          "name": "脊髓"
+        },
+        {
+          "id": "nerve-root",
+          "name": "神经根"
+        },
+        {
+          "id": "spinous-process",
+          "name": "棘突"
+        },
+        {
+          "id": "transverse-process",
+          "name": "横突"
+        }
+      ]
+    },
+    "joint": {
+      "name": "膝关节",
+      "anchors": [
+        {
+          "id": "femur",
+          "name": "股骨"
+        },
+        {
+          "id": "femoral-condyle",
+          "name": "股骨髁"
+        },
+        {
+          "id": "tibia",
+          "name": "胫骨"
+        },
+        {
+          "id": "fibula",
+          "name": "腓骨"
+        },
+        {
+          "id": "patella",
+          "name": "髌骨"
+        },
+        {
+          "id": "meniscus",
+          "name": "半月板"
+        },
+        {
+          "id": "acl",
+          "name": "前交叉韧带"
+        },
+        {
+          "id": "cartilage",
+          "name": "关节软骨"
         }
       ]
     }

@@ -14,6 +14,9 @@ export const PORTRAIT_PRESET = {
 export const PORTRAIT_ORGAN = {
   brain: { hero: { dir: [0.42, 0.28, 0.86], fill: 0.62 }, close: { dir: [0.32, 0.22, 0.92] } },
   eye: { hero: { dir: [0.34, 0.14, 0.93], fill: 0.62 }, close: { dir: [0.22, 0.10, 0.97] } },
+  ear: { hero: { dir: [0.04, 0.10, 1.0], fill: 0.62 }, close: { dir: [0.10, 0.10, 0.99] } },
+  nasopharynx: { hero: { dir: [0.26, 0.10, 0.96], fill: 0.64 } },
+  oral: { hero: { dir: [0.12, 0.10, 0.99], fill: 0.62 } },
   thyroid: { hero: { dir: [0.0, 0.12, 1.0], fill: 0.64 } },
   carotid: { hero: { dir: [0.62, 0.30, 0.72], fill: 0.64 } },
   heart: { hero: { dir: [0.60, 0.28, 0.75], fill: 0.62 } },
@@ -23,12 +26,17 @@ export const PORTRAIT_ORGAN = {
   stomach: { hero: { dir: [0.16, 0.16, 1.0], fill: 0.62 } },
   liver: { hero: { dir: [0.04, 0.22, 1.0], fill: 0.62 } },
   gallbladder: { hero: { dir: [0.0, 0.12, 1.0], fill: 0.62 } },
+  pancreas: { hero: { dir: [0.0, 0.16, 1.0], fill: 0.64 } },
+  spleen: { hero: { dir: [0.26, 0.14, 0.95], fill: 0.62 } },
+  lymph: { hero: { dir: [0.08, 0.10, 1.0], fill: 0.62 } },
   intestine: { hero: { dir: [0.0, 0.18, 1.0], fill: 0.62 } },
   kidney: { hero: { dir: [0.30, 0.14, 0.94], fill: 0.62 } },
   uterus: { hero: { dir: [0.0, 0.12, 1.0], fill: 0.62 } },
   cervix: { hero: { dir: [0.0, 0.20, 1.0], fill: 0.62 } },
   bladder: { hero: { dir: [0.0, 0.10, 1.0], fill: 0.62 } },
   prostate: { hero: { dir: [0.0, 0.14, 1.0], fill: 0.62 } },
+  spine: { hero: { dir: [0.30, 0.14, 0.95], fill: 0.64 } },
+  joint: { hero: { dir: [0.06, 0.10, 1.0], fill: 0.64 } },
   bone: { hero: { dir: [0.10, 0.06, 1.0], fill: 0.64 } },
 };
 

@@ -156,14 +156,23 @@ const VIEW_LABELS_I18N = {
   en: { front: 'Front', back: 'Back', left34: '3/4 Left', right34: '3/4 Right', top: 'Top', close: 'Close-up', hero: 'Portrait hero', 'close-portrait': 'Portrait close' },
 };
 const ORGAN_NAME_EN = {
-  brain: 'Brain', eye: 'Eye', thyroid: 'Thyroid', carotid: 'Carotid', heart: 'Heart', lungs: 'Lungs',
-  breast: 'Breast', esophagus: 'Esophagus', stomach: 'Stomach', liver: 'Liver', gallbladder: 'Gallbladder',
+  brain: 'Brain', eye: 'Eye', ear: 'Ear', nasopharynx: 'Nasopharynx', oral: 'Tooth', thyroid: 'Thyroid',
+  carotid: 'Carotid', heart: 'Heart', lungs: 'Lungs', breast: 'Breast', esophagus: 'Esophagus', stomach: 'Stomach',
+  liver: 'Liver', gallbladder: 'Gallbladder', pancreas: 'Pancreas', spleen: 'Spleen', lymph: 'Lymph Node',
   intestine: 'Intestines', kidney: 'Kidney', uterus: 'Uterus', cervix: 'Cervix', bladder: 'Bladder',
-  prostate: 'Prostate', bone: 'Femur',
+  prostate: 'Prostate', spine: 'Spine', joint: 'Knee Joint', bone: 'Femur',
 };
 const ORGAN_DETAIL_EN = {
   brain: 'Cerebrum with longitudinal fissure, gyri/sulci, lateral sulcus, cerebellum, and brainstem',
   eye: 'Cornea, iris/pupil, sclera, extraocular rectus muscles, and optic nerve',
+  ear: 'Auricle, external acoustic meatus, tympanic membrane, ossicular chain, vestibule, semicircular canals, cochlea, vestibular nerve, and Eustachian tube',
+  nasopharynx: 'Sagittal upper-airway section: nasal cavity with conchae, nasopharynx with Eustachian opening, soft palate, oral cavity, tonsil, epiglottis, larynx with vocal folds, and trachea',
+  oral: 'Molar cross-section relief: enamel crown, stepped dentin layer, pulp chamber and root canals, twin roots, gingival collar, and alveolar bone',
+  pancreas: 'Head with uncinate process, neck, body, tapering tail, lobulated surface, main pancreatic duct, and common bile duct stub',
+  spleen: 'Bean-shaped spleen with convex diaphragmatic surface, two notches on the superior border, medial hilum, and splenic artery and vein branches',
+  lymph: 'Bean-shaped lymph node section: capsule, cortex, medulla, lymphoid follicles with trabeculae, hilum, afferent lymphatics, and efferent lymphatic',
+  spine: 'Four-vertebra motion segment with vertebral bodies, pedicles, laminae, spinous and transverse processes, three intervertebral discs with a nucleus window, spinal cord, and nerve roots',
+  joint: 'Anterior knee joint: femoral condyles, tibia and fibula, patella, articular cartilage, medial and lateral menisci, and cruciate ligaments',
   thyroid: 'Bilobed gland with isthmus, hyoid bone, thyroid & cricoid cartilages, and tracheal rings',
   carotid: 'Common, internal & external carotid bifurcation, internal jugular vein, and branch stubs',
   heart: 'Ventricles, atria & auricles, aortic arch, pulmonary trunk, venae cavae, and coronary vessels',
