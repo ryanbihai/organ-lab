@@ -2,12 +2,14 @@
 // close（特写 75–85%）。按器官可配 dir / fill / centerY / margin；保留原 6 个横屏视角不变。
 import * as THREE from 'three';
 
-export const PORTRAIT_VIEWS = ['hero', 'close'];
+export const PORTRAIT_VIEWS = ['hero', 'close', 'adnexa'];
 
 // 预设默认参数（fill = 主体较长的投影边相对画面宽/高的占比上限；centerY = 主体投影中心的纵向位置 0–1）
 export const PORTRAIT_PRESET = {
   hero: { dir: [0.0, 0.18, 1.0], fill: 0.60, centerY: 0.415, bottomLimit: 0.775, topLimit: 0.075, landscapeMargin: 1.08 },
   close: { dir: [0.0, 0.16, 1.0], fill: 0.80, centerY: 0.44, bottomLimit: 0.93, topLimit: 0.035, landscapeMargin: 0.80 },
+  // 局部特写：按器官覆盖中的 focus [cx,cy,cz, sx,sy,sz] 取景（如子宫附件区）
+  adnexa: { dir: [0.34, 0.10, 0.94], fill: 0.86, centerY: 0.42, bottomLimit: 0.90, topLimit: 0.05, landscapeMargin: 0.80 },
 };
 
 // 逐器官覆盖：dir 为相机方向（由主体指向相机），fill / centerY / margin 可按器官微调
@@ -31,7 +33,12 @@ export const PORTRAIT_ORGAN = {
   lymph: { hero: { dir: [0.08, 0.10, 1.0], fill: 0.62 } },
   intestine: { hero: { dir: [0.0, 0.18, 1.0], fill: 0.62 } },
   kidney: { hero: { dir: [0.30, 0.14, 0.94], fill: 0.62 } },
-  uterus: { hero: { dir: [0.0, 0.12, 1.0], fill: 0.62 } },
+  uterus: {
+    hero: { dir: [0.0, 0.12, 1.0], fill: 0.62 },
+    close: { dir: [0.0, 0.14, 1.0], fill: 0.82 },
+    // 卵巢 / 输卵管附件区特写（+X 侧附件）：focus = [中心 xyz, 取景盒尺寸 xyz]
+    adnexa: { dir: [0.34, 0.10, 0.94], fill: 0.86, focus: [1.04, 0.55, 0.05, 1.14, 1.22, 0.62] },
+  },
   cervix: { hero: { dir: [0.0, 0.20, 1.0], fill: 0.62 } },
   bladder: { hero: { dir: [0.0, 0.10, 1.0], fill: 0.62 } },
   prostate: { hero: { dir: [0.0, 0.14, 1.0], fill: 0.62 } },

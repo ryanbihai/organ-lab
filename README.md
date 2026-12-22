@@ -20,9 +20,9 @@ Every organ in Organ Lab is generated purely from math—signed distance fields 
 
 Medical 3D assets are usually either hyper-realistic (intimidating for general education), heavy to bundle, or locked behind restrictive licenses. Organ Lab solves this with code:
 
-- **100% Procedural (~3.0M triangles)** — 26 organs (`20k`–`247k` triangles each) built via `organKit.js`, with a pre-baked binary (`organs.bin`, 50.3 MB) for instant loading and automatic Web Worker fallback.
+- **100% Procedural (~3.0M triangles)** — 26 organs (`20k`–`247k` triangles each) built via `organKit.js`, with a pre-baked binary (`organs.bin`, 50.5 MB) for instant loading and automatic Web Worker fallback.
 - **Friendly, Non-Alarmist Visual Language** — Matte coral/clay tones with a warm educational **Load / Risk Layer** (`setLoad(0..1)`) and mechanism animations (`beat`, `flow`, `supply`, `smoke`, `scanSweep`)—intentionally avoiding graphic lesions or alarm red.
-- **207 Queryable Anatomy Anchors** — `getAnchors()` returns exact 2D screen coordinates, 3D world positions, and ray-cast occlusion status, plus auto-laid-out leader-line labels (`?labels=1`).
+- **212 Queryable Anatomy Anchors** — `getAnchors()` returns exact 2D screen coordinates, 3D world positions, and ray-cast occlusion status, plus auto-laid-out leader-line labels (`?labels=1`).
 - **Deterministic Timeline (`seek(t)`)** — Zero randomness. Every heartbeat, particle, scan ring, and camera move is a pure function of `t`, making frame-accurate video rendering and byte-identical snapshots effortless.
 
 <p align="center">
@@ -85,8 +85,8 @@ npm run build       # production build into dist/ (relative base, works on any s
 
 | # | id | Organ | 名称 | Triangles | Anchors |
 |---|---|---|---:|---:|---:|
-| 01 | `brain` | Brain | 大脑 | 193,198 | 8 |
-| 02 | `eye` | Eye | 眼 | 20,548 | 8 |
+| 01 | `brain` | Brain | 大脑 | 205,362 | 10 |
+| 02 | `eye` | Eye | 眼 | 28,642 | 11 |
 | 03 | `ear` | Ear | 耳 | 27,540 | 8 |
 | 04 | `nasopharynx` | Nasopharynx & throat | 鼻咽与咽喉 | 134,268 | 8 |
 | 05 | `oral` | Tooth (molar section) | 口腔与牙齿 | 225,668 | 8 |
@@ -104,14 +104,14 @@ npm run build       # production build into dist/ (relative base, works on any s
 | 17 | `lymph` | Lymph node | 淋巴结 | 157,074 | 7 |
 | 18 | `intestine` | Intestines | 肠道 | 54,264 | 11 |
 | 19 | `kidney` | Kidney | 肾 | 109,434 | 8 |
-| 20 | `uterus` | Uterus | 子宫 | 125,452 | 10 |
+| 20 | `uterus` | Uterus | 子宫（含 `view=adnexa` 附件特写机位） | 125,452 | 10 |
 | 21 | `cervix` | Cervix | 宫颈 | 124,444 | 5 |
 | 22 | `bladder` | Bladder | 膀胱 | 112,082 | 9 |
 | 23 | `prostate` | Prostate | 前列腺 | 68,760 | 8 |
 | 24 | `spine` | Spine | 脊柱 | 204,844 | 8 |
 | 25 | `joint` | Knee joint | 膝关节 | 157,190 | 8 |
 | 26 | `bone` | Femur | 股骨 | 85,308 | 9 |
-| | | **Total** | | **2,969,630** | **207** |
+| | | **Total** | | **2,991,874** | **212** |
 
 ---
 
@@ -124,7 +124,7 @@ npm run build       # production build into dist/ (relative base, works on any s
 |---|---|---|
 | `lang` | `en` `zh` | Force UI language (`en` / `zh`); defaults to browser language |
 | `organ` | organ id (default `heart`) | Which organ to display |
-| `view` | `front` `back` `left34` `right34` `top` `close` `hero` | Classic camera views; `hero` = portrait hero preset; `close` = portrait close-up only when `portrait=1` |
+| `view` | `front` `back` `left34` `right34` `top` `close` `hero` `adnexa` | Classic camera views; `hero` = portrait hero preset; `close` = portrait close-up only when `portrait=1` |
 | `portrait` | `1` | Letterbox the stage into a centered 9:16 frame (subject centered at 41.5% height; lower 22% kept clear for captions) |
 | `ui` | `0` | Hide all UI chrome |
 | `bg` | `fef7e4` · `transparent` · `RRGGBB` | Solid color, RGBA transparent canvas, or default cream radial gradient |
@@ -175,7 +175,7 @@ python scripts/export_plates.py --bg transparent             # transparent RGBA 
 python scripts/export_plates.py --organs brain --seq --shot orbit --dur 4 --fps 30
 ```
 
-Also see `public/organ-lab/hra-map.json` for the built-in mapping of 22 health-education topics → organs → default views → anchors → effects.
+Also see `public/organ-lab/hra-map.json` for the built-in mapping of 23 health-education topics → organs → default views → anchors → effects.
 
 </details>
 
@@ -219,7 +219,7 @@ Deep dives: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/ADDING_AN_ORGA
 Contributions of all kinds are welcome—new organs, anatomical refinements, English anchor translations, mechanism effects, performance improvements, or tests. Check [CONTRIBUTING.md](CONTRIBUTING.md) and look for issues tagged **`good first issue`** / **`help wanted`**.
 
 High-impact areas looking for contributors:
-- **English anchor labels**: English translations for the 207 anatomy anchor names in `src/organ-lab/organs/*.js`.
+- **English anchor labels**: English translations for the 212 anatomy anchor names in `src/organ-lab/organs/*.js`.
 - **Missing organs**: vascular tree, larynx (isolated), pituitary, skin cross-section, etc.
 - **Anatomical accuracy**: reviews and proportion sketches from clinicians or med students.
 - **Mechanism effects**: stomach peristalsis, liver warm load glow, kidney filtration pulses, etc.

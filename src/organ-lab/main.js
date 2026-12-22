@@ -152,8 +152,8 @@ const VIEW_DEFS = {
   close: { dir: [0.36, 0.26, 0.92], margin: 0.72 },
 };
 const VIEW_LABELS_I18N = {
-  zh: { front: '前面观', back: '后面观', left34: '左前 45°', right34: '右前 45°', top: '顶部观', close: '特写', hero: '竖屏 hero', 'close-portrait': '竖屏特写' },
-  en: { front: 'Front', back: 'Back', left34: '3/4 Left', right34: '3/4 Right', top: 'Top', close: 'Close-up', hero: 'Portrait hero', 'close-portrait': 'Portrait close' },
+  zh: { front: '前面观', back: '后面观', left34: '左前 45°', right34: '右前 45°', top: '顶部观', close: '特写', hero: '竖屏 hero', 'close-portrait': '竖屏特写', adnexa: '附件特写' },
+  en: { front: 'Front', back: 'Back', left34: '3/4 Left', right34: '3/4 Right', top: 'Top', close: 'Close-up', hero: 'Portrait hero', 'close-portrait': 'Portrait close', adnexa: 'Adnexa close-up' },
 };
 const ORGAN_NAME_EN = {
   brain: 'Brain', eye: 'Eye', ear: 'Ear', nasopharynx: 'Nasopharynx', oral: 'Tooth', thyroid: 'Thyroid',
@@ -163,8 +163,8 @@ const ORGAN_NAME_EN = {
   prostate: 'Prostate', spine: 'Spine', joint: 'Knee Joint', bone: 'Femur',
 };
 const ORGAN_DETAIL_EN = {
-  brain: 'Cerebrum with longitudinal fissure, gyri/sulci, lateral sulcus, cerebellum, and brainstem',
-  eye: 'Cornea, iris/pupil, sclera, extraocular rectus muscles, and optic nerve',
+  brain: 'Cerebrum with longitudinal fissure, gyri/sulci, lateral sulcus, cerebellum, brainstem, Circle of Willis vessels at the base, and pituitary gland',
+  eye: 'Cornea, iris/pupil, sclera, extraocular rectus muscles, optic nerve, and posterior fundus window showing retina, optic disc, macula and retinal vessels',
   ear: 'Auricle, external acoustic meatus, tympanic membrane, ossicular chain, vestibule, semicircular canals, cochlea, vestibular nerve, and Eustachian tube',
   nasopharynx: 'Sagittal upper-airway section: nasal cavity with conchae, nasopharynx with Eustachian opening, soft palate, oral cavity, tonsil, epiglottis, larynx with vocal folds, and trachea',
   oral: 'Molar cross-section relief: enamel crown, stepped dentin layer, pulp chamber and root canals, twin roots, gingival collar, and alveolar bone',
@@ -339,9 +339,9 @@ function cameraPoseAt(time) {
   const e = cache.get(curOrganId);
   if (!e) return null;
   const v = galleryView;
-  // hero 始终为竖屏机位；close 仅在竖屏舞台（portrait=1）下表示竖屏特写预设，
-  // 否则保留原横屏 6 视角之一的「特写」(VIEW_DEFS.close) 不变。
-  const presetName = v === 'hero' ? 'hero' : (v === 'close' && portrait ? 'close' : null);
+  // hero 始终为竖屏机位；其余竖屏预设（close / adnexa 等）仅在竖屏舞台（portrait=1）下生效，
+  // 否则保留原横屏 6 视角之一（如 VIEW_DEFS.close）不变。
+  const presetName = v === 'hero' ? 'hero' : (portrait && PORTRAIT_VIEWS.includes(v) ? v : null);
   let baseDef, pdef = null;
   if (presetName) {
     pdef = resolvePortraitDef(curOrganId, presetName);
@@ -358,7 +358,16 @@ function cameraPoseAt(time) {
   }
   const dir = (orbit || tilt) ? offsetDir(baseDir, orbit, tilt) : baseDir;
   if (pdef) {
-    const fitP = fitPortraitPose(camera, e.box, { ...pdef, dir: dir.toArray(), zoom });
+    // 可选局部取景盒 focus = [cx, cy, cz, sx, sy, sz]（如子宫附件特写）
+    let fitBox = e.box;
+    if (Array.isArray(pdef.focus) && pdef.focus.length === 6) {
+      const f = pdef.focus;
+      fitBox = new THREE.Box3(
+        new THREE.Vector3(f[0] - f[3] / 2, f[1] - f[4] / 2, f[2] - f[5] / 2),
+        new THREE.Vector3(f[0] + f[3] / 2, f[1] + f[4] / 2, f[2] + f[5] / 2),
+      );
+    }
+    const fitP = fitPortraitPose(camera, fitBox, { ...pdef, dir: dir.toArray(), zoom });
     lastFit = fitP.occupancy;
     return fitP;
   }

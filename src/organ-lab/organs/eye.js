@@ -1,14 +1,19 @@
 // 02 眼 · 眼球（巩膜 + 角膜 + 放射纹理虹膜与瞳孔）+ 视神经断端与视网膜中央动静脉 + 6 条扇形带状眼外肌
 import * as THREE from 'three';
 import {
-  TAU, paint, addSweep, clayMat, solidMat, fbm, sstep,
+  TAU, paint, addSweep, addTorus, addSphere, clayMat, solidMat, fbm, sstep,
 } from '../lib/organKit.js';
 
 const COL = {
   sclera: '#fbf2e1', scleraBack: '#f3e3cf', scleraHaze: '#f5cfc1', thinVein: '#ecc3b6',
   muscle: '#ec7461', tendon: '#f8e8cc', tendonCut: '#f2ddb8',
   nerve: '#f3d6a4', artery: '#ee6a56', vein: '#5f96e0',
+  retina: '#f2a184', retinaLight: '#f9c2a6', retinaDeep: '#df8170',
+  opticDisc: '#f8e2c6', macula: '#d9746e', fovea: '#b65f5e',
+  retinaArtery: '#ee6a56', retinaVein: '#5f96e0', fundusRim: '#f6e6d2',
 };
+const WINDOW_ANG = 0.42; // 后极眼底开窗角半径（弧度）
+const WINDOW_DIR = [0.17, 0.015, -0.985]; // 窗口中心方向：略偏颞侧（+X），避开视神经乳头并正对黄斑区
 const R_EYE = 0.80;
 
 // ---------- 虹膜贴图（1024² canvas；UV 圆盘半径 ↔ 虹膜半径，ρ = dist / 512） ----------
@@ -122,6 +127,53 @@ function capGeometry(Rs, zc, capAngle, segR = 16, segA = 64) {
   geo.setIndex(idx);
   return geo;
 }
+
+// 眼球巩膜球面：删除后极（−Z）角半径 windowAng 内的三角形，开圆形眼底窗
+function eyeballGeometry(R, dir, windowAng, segW = 72, segH = 54) {
+  const geo = new THREE.SphereGeometry(R, segW, segH);
+  const pos = geo.attributes.position, idx = geo.index.array;
+  const cosA = Math.cos(windowAng);
+  const keep = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
+    const cx = (pos.array[a] + pos.array[b] + pos.array[c]) / 3;
+    const cy = (pos.array[a + 1] + pos.array[b + 1] + pos.array[c + 1]) / 3;
+    const cz = (pos.array[a + 2] + pos.array[b + 2] + pos.array[c + 2]) / 3;
+    const l = Math.hypot(cx, cy, cz) || 1;
+    if ((cx * dir[0] + cy * dir[1] + cz * dir[2]) / l > cosA) continue;
+    keep.push(idx[i], idx[i + 1], idx[i + 2]);
+  }
+  geo.setIndex(keep);
+  return geo;
+}
+
+// 眼底（视网膜）内凹球冠：围绕 −Z 轴，法线朝球心
+function fundusCapGeometry(R, ang, segR = 18, segA = 44) {
+  const pos = [], nor = [], idx = [];
+  for (let i = 0; i <= segR; i++) {
+    const th = (i / segR) * ang;
+    for (let j = 0; j <= segA; j++) {
+      const a = (j / segA) * TAU;
+      const sx = Math.sin(th) * Math.cos(a), sy = Math.sin(th) * Math.sin(a), sz = -Math.cos(th);
+      pos.push(sx * R, sy * R, sz * R);
+      nor.push(-sx, -sy, -sz);
+    }
+  }
+  for (let i = 0; i < segR; i++) {
+    for (let j = 0; j < segA; j++) {
+      const a = i * (segA + 1) + j, b = a + 1, c = a + segA + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+// 视网膜表面上的点（x, y → 取 −Z 半球面 z；lift 略小于视网膜半径，使血管贴面可见）
+const RETINA_R = 0.712;
+const retinaPt = (x, y, lift = 0.718) => [x, y, -Math.sqrt(Math.max(0.01, lift * lift - x * x - y * y))];
 
 // ---------- 带状眼外肌（球面扫掠 + 椭圆截面 + 纤维沟 + 肌腱分色 + 后端切面） ----------
 const _cM = new THREE.Color(COL.muscle), _cT = new THREE.Color(COL.tendon), _cTC = new THREE.Color(COL.tendonCut);
@@ -248,7 +300,7 @@ export default {
   id: 'eye',
   name: '眼',
   en: 'EYE',
-  detail: '眼球（暖象牙白巩膜 + 细血管晕 · 透明隆起角膜 · 放射纹理湖蓝虹膜与黑瞳孔）+ 淡奶油色视神经断端与视网膜中央红蓝动静脉 + 6 条扇形带状眼外肌（四直肌 + 上下斜肌，带淡色肌腱止端与后端切面）',
+  detail: '眼球（暖象牙白巩膜 + 细血管晕 · 透明隆起角膜 · 放射纹理湖蓝虹膜与黑瞳孔）+ 淡奶油色视神经断端与视网膜中央红蓝动静脉 + 6 条扇形带状眼外肌（四直肌 + 上下斜肌）+ 后极眼底开窗（暖橙视网膜、视神经盘、黄斑与放射状视网膜血管）',
   anchors: [
     { id: 'cornea', name: '角膜', p: [0.0, 0.0, 0.88] },
     { id: 'iris', name: '虹膜', p: [0.2, 0.16, 0.73] },
@@ -258,12 +310,15 @@ export default {
     { id: 'rectus-superior', name: '上直肌', p: [0.0, 0.7, 0.4] },
     { id: 'rectus-lateral', name: '外直肌', p: [-0.68, 0.0, 0.42] },
     { id: 'rectus-inferior', name: '下直肌', p: [0.0, -0.72, 0.36] },
+    { id: 'retina', name: '视网膜', p: [0.22, 0.16, -0.68], n: [0, 0, -1] },
+    { id: 'macula', name: '黄斑', p: [0.165, -0.005, -0.72], n: [0, 0, -1] },
+    { id: 'optic-disc', name: '视神经盘', p: [-0.05, 0.135, -0.715], n: [0, 0, -1] },
   ],
   build() {
     const g = new THREE.Group();
 
     // ---- 巩膜 ----
-    const scleraGeo = new THREE.SphereGeometry(R_EYE, 72, 54);
+    const scleraGeo = eyeballGeometry(R_EYE, WINDOW_DIR, WINDOW_ANG, 72, 54);
     paint(scleraGeo, COL.sclera, {
       varAmp: 0.025, varFreq: 3.0,
       fn: (c, x, y, z) => {
@@ -278,6 +333,63 @@ export default {
     const sclera = new THREE.Mesh(scleraGeo, clayMat('sclera'));
     sclera.castShadow = true; sclera.receiveShadow = true; sclera.name = 'sclera';
     g.add(sclera);
+
+    // ---- 后极眼底开窗：窗缘环 + 内凹视网膜碗 + 视神经盘 + 黄斑（中心凹）+ 放射状视网膜血管 ----
+    const winDir = new THREE.Vector3(...WINDOW_DIR).normalize();
+    const rimR = R_EYE * Math.sin(WINDOW_ANG);
+    const rimPos = winDir.clone().multiplyScalar(R_EYE * Math.cos(WINDOW_ANG));
+    const rim = addTorus(g, rimR, 0.042, [rimPos.x, rimPos.y, rimPos.z], COL.fundusRim, 'sclera', { segR: 16, segT: 64, varAmp: 0.03 });
+    rim.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), winDir);
+    rim.name = 'fundus-rim';
+
+    const retinaGeo = fundusCapGeometry(RETINA_R, WINDOW_ANG + 0.12, 18, 44);
+    const _cRetHi = new THREE.Color(COL.retinaLight), _cRetDeep = new THREE.Color(COL.retinaDeep);
+    paint(retinaGeo, COL.retina, {
+      varAmp: 0.035, varFreq: 3.0,
+      fn: (c, x, y) => {
+        const rr = Math.hypot(x, y);
+        c.lerp(_cRetHi, 0.42 * (1 - sstep(0.06, 0.22, rr)));
+        c.lerp(_cRetDeep, 0.50 * sstep(0.20, 0.34, rr));
+        c.multiplyScalar(0.94 + 0.10 * fbm(x * 6.0 + 0.8, y * 6.0 - 0.4, 1.7));
+      },
+    });
+    const retinaMesh = new THREE.Mesh(retinaGeo, clayMat('tissue'));
+    retinaMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), winDir);
+    retinaMesh.name = 'retina';
+    retinaMesh.receiveShadow = true;
+    g.add(retinaMesh);
+
+    // 视神经盘（偏鼻侧，淡象牙粉圆盘）
+    addSphere(g, 0.085, [-0.050, -0.020, -0.707], COL.opticDisc, 'tissue', {
+      seg: 26, segH: 16, scale: [1.0, 1.08, 0.16], varAmp: 0.03,
+    }).name = 'optic-disc';
+    // 视神经盘边缘环（环绕视神经入球处的淡色巩膜/神经盘缘，背面可见）
+    addTorus(g, 0.158, 0.034, [-0.050, -0.020, -0.700], COL.opticDisc, 'tissue', { segR: 12, segT: 40, varAmp: 0.03 }).name = 'optic-disc-ring';
+    // 黄斑（颞侧，深玫瑰椭圆）+ 中心凹
+    addSphere(g, 0.075, [0.165, -0.005, -0.692], COL.macula, 'tissue', {
+      seg: 24, segH: 16, scale: [1.0, 1.05, 0.14], varAmp: 0.035,
+    }).name = 'macula';
+    addSphere(g, 0.022, [0.165, -0.005, -0.700], COL.fovea, 'tissue', {
+      seg: 16, segH: 12, scale: [1.0, 1.0, 0.5], varAmp: 0.03,
+    }).name = 'fovea';
+    // 放射状视网膜血管（动脉偏鲜红、静脉偏蓝紫，自视神经盘向颞上 / 颞下 / 鼻上 / 鼻下分支）
+    const RETINAL_VESSELS = [
+      // 颞上分支（围绕黄斑上方呈弓形）
+      { color: COL.retinaArtery, pts: [[-0.03, 0.00], [0.06, 0.10], [0.16, 0.18], [0.27, 0.22]], r: [0.019, 0.015, 0.011, 0.007] },
+      { color: COL.retinaVein,   pts: [[-0.04, -0.02], [0.05, 0.06], [0.16, 0.13], [0.28, 0.16]], r: [0.019, 0.015, 0.011, 0.007] },
+      // 颞下分支（围绕黄斑下方呈弓形）
+      { color: COL.retinaArtery, pts: [[-0.02, -0.04], [0.05, -0.13], [0.15, -0.20], [0.26, -0.24]], r: [0.018, 0.014, 0.010, 0.007] },
+      { color: COL.retinaVein,   pts: [[-0.04, -0.05], [0.04, -0.16], [0.13, -0.23], [0.24, -0.28]], r: [0.018, 0.014, 0.010, 0.007] },
+      // 鼻上 / 鼻下短支
+      { color: COL.retinaArtery, pts: [[-0.05, 0.03], [-0.12, 0.10], [-0.19, 0.16]], r: [0.016, 0.013, 0.008] },
+      { color: COL.retinaVein,   pts: [[-0.04, -0.05], [-0.10, -0.12], [-0.16, -0.19]], r: [0.016, 0.013, 0.008] },
+    ];
+    RETINAL_VESSELS.forEach((v, i) => {
+      addSweep(g, {
+        pts: v.pts.map(([x, y]) => retinaPt(x, y)), radii: v.r, color: v.color, kind: 'vessel',
+        radial: 8, segT: 22, varAmp: 0.03, name: `retinal-vessel-${i}`,
+      });
+    });
 
     // 巩膜贴面细血管 ×8
     const sphereSdf = (x, y, z) => Math.hypot(x, y, z) - R_EYE;
@@ -324,24 +436,15 @@ export default {
     });
     // 红：视网膜中央动脉（沿神经表面螺旋，末端落在断面偏左上）
     addSweep(g, {
-      pts: [[-0.02, 0.14, -0.62], [0.06, 0.12, -0.82], [0.10, 0.04, -0.98], [0.04, -0.02, -1.10], [-0.06, -0.06, -1.18], [-0.196, -0.147, -1.297]],
-      radii: [0.030, 0.028, 0.026, 0.025, 0.024, 0.024], color: COL.artery, kind: 'vessel', radial: 8, segT: 30,
+      pts: [[-0.060, 0.020, -0.78], [-0.100, -0.010, -0.92], [-0.130, -0.050, -1.06], [-0.140, -0.080, -1.16], [-0.155, -0.115, -1.24], [-0.196, -0.147, -1.297]],
+      radii: [0.024, 0.023, 0.023, 0.023, 0.023, 0.024], color: COL.artery, kind: 'vessel', radial: 8, segT: 30,
       cutEnd: true, capOpts: { rim: '#ffd9cf', lumen: '#9c3830' }, varAmp: 0.04, name: 'central-artery',
     });
     // 蓝：视网膜中央静脉（末端落在断面偏右下）
     addSweep(g, {
-      pts: [[-0.07, 0.13, -0.62], [-0.14, 0.14, -0.82], [-0.03, 0.12, -0.96], [0.05, 0.07, -1.06], [-0.07, -0.02, -1.16], [-0.272, -0.089, -1.283]],
-      radii: [0.036, 0.034, 0.032, 0.030, 0.029, 0.028], color: COL.vein, kind: 'vessel', radial: 8, segT: 30,
+      pts: [[-0.070, 0.005, -0.78], [-0.105, 0.015, -0.92], [-0.125, 0.000, -1.06], [-0.165, -0.030, -1.16], [-0.220, -0.070, -1.24], [-0.272, -0.089, -1.283]],
+      radii: [0.028, 0.028, 0.027, 0.027, 0.027, 0.028], color: COL.vein, kind: 'vessel', radial: 8, segT: 30,
       cutEnd: true, capOpts: { rim: '#d6e4ff', lumen: '#3b5f9c' }, varAmp: 0.04, name: 'central-vein',
-    });
-    // 神经表面细支（末端收在神经/断端内部）
-    addSweep(g, {
-      pts: [[0.03, 0.15, -0.70], [0.10, 0.13, -0.86], [0.08, 0.09, -1.02]],
-      radii: [0.014, 0.012, 0.010], color: COL.artery, kind: 'vessel', radial: 6, segT: 10, varAmp: 0.04,
-    });
-    addSweep(g, {
-      pts: [[-0.08, 0.14, -0.70], [-0.15, 0.15, -0.86], [-0.10, 0.15, -1.00]],
-      radii: [0.015, 0.013, 0.010], color: COL.vein, kind: 'vessel', radial: 6, segT: 10, varAmp: 0.04,
     });
 
     // ---- 六条眼外肌 ----

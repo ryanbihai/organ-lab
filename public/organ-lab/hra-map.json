@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "updated": "2026-12-22",
   "description": "HRA（健康风险测评）科普主题 → Organ Lab 器官 / 默认机位 / 常用锚点 / 默认负荷动效 映射表（仅用于健康科普短视频的镜头规划）",
   "entry": "https://ryanbihai.github.io/organ-lab/",
@@ -1268,6 +1268,46 @@
         }
       ],
       "note": "对应膝关节 / 踝关节正侧位片、关节疼痛、退行性变"
+    },
+    {
+      "disease": "卵巢与附件健康",
+      "primary": "uterus",
+      "organs": [
+        {
+          "organ": "uterus",
+          "name": "子宫",
+          "heroUrl": "?ui=0&portrait=1&organ=uterus&view=hero",
+          "closeUrl": "?ui=0&portrait=1&organ=uterus&view=adnexa",
+          "anchors": [
+            {
+              "id": "ovary",
+              "name": "卵巢"
+            },
+            {
+              "id": "fallopian-tube",
+              "name": "输卵管"
+            },
+            {
+              "id": "ampulla",
+              "name": "输卵管壶腹部"
+            },
+            {
+              "id": "fimbriae",
+              "name": "输卵管伞"
+            },
+            {
+              "id": "round-ligament",
+              "name": "子宫圆韧带"
+            }
+          ],
+          "defaultEffect": "generic",
+          "altEffects": [
+            "scanSweep"
+          ],
+          "exampleUrl": "?ui=0&portrait=1&organ=uterus&view=adnexa&load=0.4&labels=ovary,fallopian-tube"
+        }
+      ],
+      "note": "对应妇科超声（卵巢 / 附件区）、CA125 / HE4；子宫附件特写机位 view=adnexa"
     }
   ],
   "organs": {
@@ -1305,6 +1345,14 @@
         {
           "id": "longitudinal-fissure",
           "name": "大脑纵裂"
+        },
+        {
+          "id": "circle-of-willis",
+          "name": "脑血管（Willis 环）"
+        },
+        {
+          "id": "pituitary",
+          "name": "垂体"
         }
       ]
     },
@@ -1342,6 +1390,18 @@
         {
           "id": "rectus-inferior",
           "name": "下直肌"
+        },
+        {
+          "id": "retina",
+          "name": "视网膜"
+        },
+        {
+          "id": "macula",
+          "name": "黄斑"
+        },
+        {
+          "id": "optic-disc",
+          "name": "视神经盘"
         }
       ]
     },

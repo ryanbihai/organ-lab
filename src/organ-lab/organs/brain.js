@@ -3,7 +3,7 @@
 //            + 小脑横向叶片 + 脑干（成对大脑脚 / 脑桥鼓包 / 延髓锥体与前正中裂）
 import * as THREE from 'three';
 import {
-  smin, smax, sdSphere, sdEllipsoid, sdRoundCone, sdfMesh, clayMat, sstep, TAU,
+  smin, smax, sdSphere, sdEllipsoid, sdRoundCone, sdfMesh, addSweep, addSphere, clayMat, sstep, TAU,
 } from '../lib/organKit.js';
 
 const COL = {
@@ -12,6 +12,8 @@ const COL = {
   blue: '#86b4e4', blueTop: '#a1caf0',
   cerebellum: '#e78b75', cerebellumRidge: '#f3a08a',
   pons: '#f3c9a1', ponsTop: '#f8d7b3', medulla: '#f0c39a', medullaLow: '#e6b48a',
+  artery: '#ee6a56', arteryHi: '#f48b7a',
+  pituitary: '#f2c38f', pituitaryHi: '#f9dab2', pituitaryStalk: '#eab27c',
 };
 
 // ---------- 端脑母体（ax = |x|：左右两半在中线 x=0 处自然重叠融合，无切面、无缝隙） ----------
@@ -152,7 +154,7 @@ export default {
   id: 'brain',
   name: '大脑',
   en: 'BRAIN',
-  detail: '端脑为连续卵圆形整体（左右半球在中线无缝相接，顶部一道窄深大脑纵裂）· 饱满脑回与蜿蜒脑沟 · 深外侧沟 · 颞叶横向回（淡紫 / 天蓝分区）· 小脑横向叶片与中线小脑溪 · 脑干（成对大脑脚 / 脑桥鼓包 / 延髓锥体与前正中裂）',
+  detail: '端脑为连续卵圆形整体（左右半球在中线无缝相接，顶部一道窄深大脑纵裂）· 饱满脑回与蜿蜒脑沟 · 深外侧沟 · 颞叶横向回（淡紫 / 天蓝分区）· 小脑横向叶片与中线小脑溪 · 脑干（成对大脑脚 / 脑桥鼓包 / 延髓锥体与前正中裂）· 脑底脑血管 Willis 环（基底动脉 / 椎动脉 / 颈内动脉 / 大脑前·中·后动脉与交通支）· 垂体与垂体柄',
   anchors: [
     { id: 'frontal', name: '额叶', p: [0.3, 0.44, 0.82] },
     { id: 'parietal', name: '顶叶', p: [0.46, 0.86, -0.34]  },
@@ -162,6 +164,8 @@ export default {
     { id: 'brainstem', name: '脑干', p: [0.0, -0.6, 0.36] },
     { id: 'mca-territory', name: '大脑中动脉供血区', p: [0.88, 0.24, 0.14] },
     { id: 'longitudinal-fissure', name: '大脑纵裂', p: [0.0, 0.92, 0.05] , n: [0, 1, 0] },
+    { id: 'circle-of-willis', name: '脑血管（Willis 环）', p: [0.36, -0.42, 0.44] },
+    { id: 'pituitary', name: '垂体', p: [0.0, -0.50, 0.56] },
   ],
   build() {
     const g = new THREE.Group();
@@ -185,6 +189,63 @@ export default {
     sdfMesh(g, brainstemSdf, [-0.48, -1.20, -0.62], [0.48, -0.08, 0.38], 0.038, COL.pons, {
       varAmp: 0.04, varFreq: 2.8, occAmt: [0.26, 0.15], occDepth: [0.08, 0.22], name: 'brainstem', fn: brainstemFn,
     });
+
+    // ---- 脑底脑血管 Willis 环 + 椎-基底动脉 + 垂体 ----
+    const CAP_ART = { rim: '#fbe4d6', lumen: '#8c3a32' };
+    const artBump = (t, a) => 1 + 0.030 * Math.sin(2 * a + 7 * t + 0.4) + 0.018 * Math.sin(3 * a - 10 * t);
+    const artFn = (c, x, y, z) => {
+      c.multiplyScalar(0.95 + 0.07 * sstep(-0.95, -0.35, y));
+      c.lerp(new THREE.Color(COL.arteryHi), 0.28 * sstep(0.20, 0.42, z));
+    };
+    const vessel = (name, pts, radii, opts = {}) => addSweep(g, {
+      pts, radii, color: COL.artery, kind: 'vessel', radial: opts.radial ?? 12, segT: opts.segT ?? 28,
+      bump: artBump, varAmp: 0.04, fn: artFn, name, ...opts.extra,
+    });
+
+    // 椎动脉（成对，自下而上汇合）→ 基底动脉（沿脑桥前面上行）
+    for (const sg of [1, -1]) {
+      vessel(`vertebral-artery-${sg > 0 ? 'l' : 'r'}`, [[sg * 0.17, -1.06, 0.24], [sg * 0.10, -0.94, 0.29], [0.0, -0.86, 0.325]],
+        [0.036, 0.035, 0.034], { extra: { cutStart: true, capOpts: CAP_ART } });
+    }
+    vessel('basilar-artery', [[0.0, -0.88, 0.325], [0.0, -0.72, 0.345], [0.0, -0.58, 0.355], [0.0, -0.48, 0.335], [0.0, -0.44, 0.30]],
+      [0.042, 0.042, 0.040, 0.039, 0.034], { radial: 14, segT: 44, extra: { cutStart: true, capOpts: CAP_ART } });
+    // 小脑前下动脉短支（左右各一，沿脑桥表面横向）
+    for (const sg of [1, -1]) {
+      vessel(`aica-${sg > 0 ? 'l' : 'r'}`, [[sg * 0.03, -0.66, 0.35], [sg * 0.16, -0.64, 0.36], [sg * 0.28, -0.60, 0.335]],
+        [0.024, 0.020, 0.016], { radial: 9, segT: 18 });
+    }
+    // 颈内动脉（自下向上进入脑底）
+    for (const sg of [1, -1]) {
+      vessel(`ica-${sg > 0 ? 'l' : 'r'}`, [[sg * 0.27, -0.74, 0.32], [sg * 0.235, -0.57, 0.35], [sg * 0.19, -0.46, 0.375]],
+        [0.042, 0.040, 0.035], { radial: 14, segT: 26, extra: { cutStart: true, capOpts: CAP_ART } });
+    }
+    // 大脑中动脉（向两侧外侧沟方向）
+    for (const sg of [1, -1]) {
+      vessel(`mca-${sg > 0 ? 'l' : 'r'}`, [[sg * 0.18, -0.43, 0.375], [sg * 0.34, -0.42, 0.40], [sg * 0.52, -0.38, 0.36]],
+        [0.034, 0.030, 0.024], { radial: 12, segT: 22, extra: { cutEnd: true, capOpts: CAP_ART } });
+    }
+    // 大脑前动脉（向前内走行）+ 前交通动脉
+    for (const sg of [1, -1]) {
+      vessel(`aca-${sg > 0 ? 'l' : 'r'}`, [[sg * 0.16, -0.45, 0.40], [sg * 0.07, -0.44, 0.50], [sg * 0.01, -0.43, 0.56]],
+        [0.028, 0.026, 0.022], { radial: 10, segT: 20 });
+    }
+    vessel('acom', [[-0.08, -0.435, 0.52], [0.0, -0.43, 0.545], [0.08, -0.435, 0.52]], [0.018, 0.019, 0.018], { radial: 8, segT: 12 });
+    // 后交通动脉 + 大脑后动脉
+    for (const sg of [1, -1]) {
+      vessel(`pcom-${sg > 0 ? 'l' : 'r'}`, [[sg * 0.17, -0.42, 0.33], [sg * 0.14, -0.435, 0.24]], [0.022, 0.020], { radial: 8, segT: 10 });
+      vessel(`pca-${sg > 0 ? 'l' : 'r'}`, [[sg * 0.03, -0.45, 0.22], [sg * 0.18, -0.45, 0.22], [sg * 0.36, -0.43, 0.26]],
+        [0.030, 0.028, 0.022], { radial: 12, segT: 22, extra: { cutEnd: true, capOpts: CAP_ART } });
+    }
+
+    // 垂体柄 + 垂体（脑底中线、脑桥前方悬垂的豌豆形小腺体）
+    addSweep(g, {
+      pts: [[0.0, -0.33, 0.375], [0.0, -0.41, 0.425], [0.0, -0.465, 0.445]],
+      radii: [0.036, 0.028, 0.034], color: COL.pituitaryStalk, kind: 'tissue', radial: 10, segT: 14,
+      bump: artBump, varAmp: 0.04, name: 'pituitary-stalk',
+    });
+    addSphere(g, 0.088, [0.0, -0.50, 0.455], COL.pituitary, 'tissue', {
+      seg: 24, segH: 16, scale: [1.0, 0.86, 0.90], varAmp: 0.04,
+    }).name = 'pituitary';
 
     return g;
   },
