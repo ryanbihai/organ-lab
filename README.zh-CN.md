@@ -30,8 +30,9 @@
 - **视频底图能力**：`?ui=0&portrait=1&organ=…&view=hero` 直达干净机位；`?bg=fef7e4`（四角像素精确 #fef7e4）或 `?bg=transparent`（RGBA 透明）；`scripts/export_plates.py` 批量导出 1080×1920 / 2160×3840 / 透明底 / 逐帧序列。
 - **快速加载**：`npm run prebake` 把所有器官烘焙成紧凑二进制（`organs.bin`，50.5 MB，索引化 + 法线/颜色量化）；缺失时自动回退到 Worker 线程构建，再回退主线程同步构建。
 - **HRA 映射表**：`public/organ-lab/hra-map.json`——23 个健康科普主题（脑卒中、冠心病、肺癌、胃癌、食管癌、肝癌、肠癌、甲状腺癌、乳腺癌、宫颈癌、前列腺癌、膀胱癌、肾癌、骨相关，以及听力与耳部健康、鼻咽与咽喉健康、口腔健康、胰腺与血糖代谢、脾脏健康、淋巴结与免疫、脊柱与骨骼健康、膝关节与骨关节健康、卵巢与附件健康）→ 器官 → 默认机位 → 锚点 → 默认负荷动效 → 示例 URL。
-- **材质增强**：`lib/organMaterial.js` 在 `MeshPhysicalMaterial` 上注入物体空间噪声——湿/干粗糙度斑块、微颗粒凹凸（屏幕导数法线，无贴图）、掠射角暖色透光；`lib/studioEnv.js` 生成程序化暖色摄影棚环境贴图，只参与镜面反射（保持糖果色板不被环境冲淡）。全部是顶点位置的纯函数，`seek(t)` 逐帧确定。
-- **画质分档**：`?quality=high|balanced|low`（默认按 GPU 自动判定：软件渲染→`low`；集显→`balanced`：半分辨率 8 采样 AO、2048 阴影、像素比≤1.5 且持续掉帧时按 0.85 步进自适应降到 0.5×；独显 / Apple Silicon→`high`：全分辨率 16 采样 AO、4096 阴影）。`?dpr=` 固定像素比上限并关闭自适应。
+- **PBR 材质（全部对象一致）**：`lib/organMaterial.js` 为 6 类组织（tissue / vessel / fat / bone / gloss / sclera）程序化生成可平铺的**法线贴图**与**粗糙度贴图**（256×256 DataTexture，零外部资源），统一挂到 `MeshPhysicalMaterial.normalMap / roughnessMap`；心脏、眼虹膜与预烘焙 / Worker 重建的每个网格都会补齐 UV 并应用同一套增强。叠加物体空间湿润度 / 色彩斑驳 / 边缘透光（伪 SSS）与 `ior / specularIntensity / envMapIntensity`；`lib/studioEnv.js` 生成半浮点 **HDR 暖色摄影棚环境贴图**（多块 HDR 柔光箱 → PMREM 逐级粗糙度预滤波），提供物理精确的镜面反射，只参与镜面 IBL（保持糖果色板不被环境冲淡）。全部是顶点位置 / 贴图坐标的纯函数，`seek(t)` 逐帧确定。
+- **AAA 渲染管线**：`src/post/taaPass.js` + `composer.js` —— ① 抖动子像素场景渲染 → **TAA 时间抗锯齿**（深度重投影 + 3×3 方差裁剪 + 相机快速移动自动收紧混合；`seek(t)` / 逐帧导出用 8/4 样本抖动累积，同一 t 逐字节一致）；② **屏幕空间接触阴影**（沿主光方向 10 步深度射线，软衰减 + 暖色阴影染色）；③ N8AO 环境光遮蔽（半分辨率 + 深度感知上采样）；④ 6 级 mipmap **柔和 Bloom**；⑤ **ACES Filmic 电影级色调映射** + 轻微提饱和 / 对比 + 暗角 + 细腻胶片颗粒（确定性出图自动关闭颗粒）；⑥ 透明 WebGL 画布 + CSS 背景层：奶油渐变 / `#fef7e4` / 透明底精确呈现，且 Bloom 不再被亮背景冲淡。每帧只更新一次阴影贴图（2048/1024/512），降低分辨率与采样开销。
+- **画质分档**：`?quality=high|balanced|low`（默认按 GPU 自动判定：软件渲染→`low`；集显→`balanced`：半分辨率 8 采样 AO + 4 样本确定性 TAA + 接触阴影 + 1024 阴影、像素比≤1.5 且持续掉帧时按 0.85 步进自适应降到 0.5×；独显 / Apple Silicon→`high`：全分辨率 16 采样 AO + 8 样本确定性 TAA + 接触阴影 + 2048 阴影）。`?dpr=` 固定像素比上限并关闭自适应；`?exposure=` / `?envi=` 可调曝光与环境反射强度。
 - **其他**：`?dpr=` 像素比上限、`setGender()` / `?gender=` 在图鉴左栏隐藏异性专属器官（乳腺/子宫/宫颈 ↔ 前列腺，默认全部显示）。
 
 <p align="center"><img src="docs/assets/features_row.jpg" width="720" alt="中文引线标注、扫描环、指定锚点标注" /></p>
@@ -147,7 +148,7 @@ src/organ-lab/
   heart/                       心脏 SDF / 血管扫掠 / 几何工具
   lib/organKit.js              SDF ↔ 网格工具箱：sdfMesh、addSweep、addCap、addTorus、paint、clayMat/solidMat 等
   lib/organMaterial.js         软胶材质 shader 增强：湿/干粗糙度斑块、微颗粒凹凸、掠射角暖色透光
-  lib/studioEnv.js             程序化暖色摄影棚 PMREM（仅用于镜面反射）
+  lib/studioEnv.js             半浮点 HDR 暖色摄影棚 → PMREM（物理精确镜面反射）
   lib/prebaked.js              预烘焙二进制加载（TypedArray 视图零拷贝）
   lib/geometryIO.js            Worker 传输格式 + 材质描述
   lib/organWorkerPool.js       Worker 构建池（预烘焙缺失时回退）
@@ -156,7 +157,8 @@ src/organ-lab/
   effects.js                   负荷层 + 粒子（t 的纯函数）
   overlay.js                   锚点圆点 + 引线标签
   lab.css
-src/post/composer.js           N8AO（默认半分辨率）+ Bloom + SMAA + 线性色调映射
+src/post/taaPass.js           TAA 时间抗锯齿（深度重投影 + 方差裁剪）+ 屏幕空间接触阴影
+src/post/composer.js          TAA → N8AO → 柔和 Bloom → ACES Filmic 色调映射 → 调色/暗角/颗粒
 src/config/palette.js
 public/organ-lab/hra-map.json  科普主题 → 器官 → 机位 → 锚点 → 动效 映射
 scripts/prebake_organs.mjs     全部器官烘焙为紧凑二进制

@@ -11,6 +11,7 @@ import { LoadFX, beatWave, frac } from './effects.js';
 import { PORTRAIT_VIEWS, resolvePortraitDef, fitPortraitPose, offsetDir } from './portrait.js';
 import { AnchorLayer } from './overlay.js';
 import { makeStudioEnv } from './lib/studioEnv.js';
+import { ensureGroupUVs } from './lib/organMaterial.js';
 
 const Q = new URLSearchParams(location.search);
 const TAU = Math.PI * 2;
@@ -29,15 +30,17 @@ let bgColor = null;
 }
 
 // ---------- renderer ----------
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, alpha: bgMode === 'transparent' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, alpha: true, premultipliedAlpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMappingExposure = Q.has('exposure') ? Math.max(0.05, parseFloat(Q.get('exposure')) || 1) : 0.78;
 renderer.info.autoReset = false;
-if (bgMode === 'transparent') renderer.setClearAlpha(0);
+renderer.setClearAlpha(0);
 
 // ---------- 背景 ----------
 function makeBackdrop() {
@@ -56,7 +59,8 @@ function makeBackdrop() {
 }
 const backdropTex = makeBackdrop();
 const scene = new THREE.Scene();
-scene.background = bgMode === 'default' ? backdropTex : bgMode === 'transparent' ? null : bgColor;
+// 背景改为 CSS 画布底层（透明 WebGL 合成）：不受 ACES 色调映射 / Bloom 影响，奶油底色与源素材精确一致
+scene.background = null;
 
 // ---------- 环境反射：程序化暖色摄影棚（湿润/清漆高光随视角滑动）；?env=0 可关闭 ----------
 let studioEnv = null;
@@ -64,7 +68,7 @@ if (Q.get('env') !== '0') {
   try {
     studioEnv = makeStudioEnv(renderer);
     scene.environment = studioEnv;
-    scene.environmentIntensity = Q.has('envi') ? Math.max(0, parseFloat(Q.get('envi')) || 0) : 0.85;
+    scene.environmentIntensity = Q.has('envi') ? Math.max(0, parseFloat(Q.get('envi')) || 0) : 0.45;
   } catch (err) {
     console.warn('[organ-lab] studio env unavailable:', err && err.message);
   }
@@ -84,7 +88,7 @@ controls.autoRotateSpeed = 0.45;
 // ---------- 灯光 ----------
 const key = new THREE.DirectionalLight('#fff1dd', 2.75);
 key.castShadow = true;
-key.shadow.mapSize.set(4096, 4096);
+key.shadow.mapSize.set(2048, 2048);
 key.shadow.camera.left = -6.2; key.shadow.camera.right = 6.2;
 key.shadow.camera.top = 6.2; key.shadow.camera.bottom = -6.2;
 key.shadow.camera.near = 0.5; key.shadow.camera.far = 32;
@@ -98,11 +102,11 @@ const fill = new THREE.DirectionalLight('#fff2e4', 0.42);
 scene.add(fill);
 
 const LIGHT_GALLERY = {
-  key: { c: '#fff1dd', i: 2.75, p: [-3.8, 6.2, 7.0] },
-  hemi: { sky: '#fff8ee', ground: '#f0c9a8', i: 0.82 },
-  rim: { c: '#ffd4bc', i: 1.55, p: [5.2, 3.4, -5.6] },
-  fill: { c: '#fff2e4', i: 0.42, p: [4.6, -1.5, 5.0] },
-  ao: 1.9, bloom: 0.16, shadowSpan: 6.2, shadowFar: 32,
+  key: { c: '#fff1dd', i: 2.5, p: [-3.8, 6.2, 7.0] },
+  hemi: { sky: '#fff8ee', ground: '#f0c9a8', i: 0.76 },
+  rim: { c: '#ffd4bc', i: 1.32, p: [5.2, 3.4, -5.6] },
+  fill: { c: '#fff2e4', i: 0.38, p: [4.6, -1.5, 5.0] },
+  ao: 1.9, bloom: 0.46, shadowSpan: 6.2, shadowFar: 32,
 };
 
 // ---------- 画廊地面柔和投影 ----------
@@ -141,6 +145,9 @@ scene.add(blob);
 const post = createPost(renderer, scene, camera, window.innerWidth, window.innerHeight);
 post.ao.configuration.aoRadius = 0.34;
 post.ao.configuration.distanceFalloff = 0.8;
+post.setKeyLight(key);
+post.setContactShadow({ radius: 1.05, bias: 0.035, thickness: 0.85 });
+
 
 // ---------- 视角 ----------
 const VIEW_DEFS = {
@@ -394,30 +401,37 @@ function applyCameraAt(time) {
 }
 
 function applyView() {
+  post.resetTAA();
   applyCameraAt(t);
   lastInteract = t;
   controls.autoRotate = false;
   ui.nav.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.view === galleryView));
   updateOverlay();
+  if (seekMode) renderOnce(0, true); // 暂停/导出模式：显式重绘确定性帧（与 TAA 多子像素累积一致）
 }
 
 function applyBackdrop() {
+  // WebGL 画布始终透明输出（premultiplied alpha）：背景由 CSS 画布底层提供，
+  // 因此 ACES 色调映射 / Bloom 只作用于 3D 内容，奶油底色、透明底 PNG 导出与自定义底色完全一致。
+  scene.background = null;
+  renderer.setClearAlpha(0);
   if (bgMode === 'transparent') {
-    scene.background = null;
-    renderer.setClearAlpha(0);
+    document.documentElement.classList.add('bg-transparent');
+    app.style.background = '';
     blob.visible = false;
     shadowPlane.visible = false;
   } else if (bgMode !== 'default') {
-    scene.background = bgColor;
-    renderer.setClearAlpha(1);
+    document.documentElement.classList.remove('bg-transparent');
+    app.style.background = '#' + bgColor.getHexString();
     blob.visible = false;
     shadowPlane.visible = true;
   } else {
-    scene.background = backdropTex;
-    renderer.setClearAlpha(1);
+    document.documentElement.classList.remove('bg-transparent');
+    app.style.background = 'radial-gradient(circle at 50% 42%, #fffdf8 0%, #fbf2e2 48%, #f1dfc6 100%)';
     blob.visible = true;
     shadowPlane.visible = true;
   }
+  post.resetTAA();
 }
 
 function applyGalleryScene() {
@@ -497,6 +511,7 @@ function organPhase(id) {
 
 function buildEntry(id, group, buildMs) {
   const meta = ORGAN_MAP[id];
+  ensureGroupUVs(group); // 统一补齐 UV：法线 / 粗糙度贴图对每个器官、每个网格一致生效
   group.visible = false;
   group.updateMatrixWorld(true);
   scene.add(group);
@@ -683,13 +698,14 @@ function onOrganShown(entry) {
 function setLoad(v) {
   load = clamp01(+v || 0);
   if (fx) { fx.setLoad(load); fx.update(t); }
+  if (seekMode) renderOnce(0, true);
   return load;
 }
 function trigger(name, opts = {}) {
   if (!fx) return false;
   const ok = fx.trigger(name, opts);
   if (ok) fx.update(t);
-  if (ok && seekMode) { /* 立即重绘一帧以反映新触发 */ applyTime(t); renderOnce(0); }
+  if (ok && seekMode) { /* 立即重绘一帧以反映新触发 */ applyTime(t); renderOnce(0, true); }
   return ok;
 }
 function reset() {
@@ -697,7 +713,7 @@ function reset() {
   if (fx) { fx.reset(); fx.setLoad(0); }
   shot = null;
   applyCameraAt(t);
-  if (seekMode) { applyTime(t); renderOnce(0); }
+  if (seekMode) { applyTime(t); renderOnce(0, true); }
   return state();
 }
 function setShot(o) {
@@ -712,8 +728,9 @@ function setShot(o) {
     amplitude: o.amplitude ?? (type === 'orbit' ? 14 : 9),
     t0: o.t0 ?? t,
   };
+  post.resetTAA();
   applyCameraAt(t);
-  if (seekMode) { applyTime(t); renderOnce(0); }
+  if (seekMode) { applyTime(t); renderOnce(0, true); }
   return { ...shot };
 }
 
@@ -750,6 +767,7 @@ async function setOrganAsync(id, view) {
     return;
   }
   curOrganId = id;
+  post.resetTAA();
   for (const c of cache.values()) c.group.visible = c.id === id;
   updateHeader(meta, id);
   if (view && (VIEW_DEFS[view] || PORTRAIT_VIEWS.includes(view))) galleryView = view;
@@ -810,9 +828,10 @@ function emitFrame(time) {
     try { cb(time, st); } catch (err) { console.error(err); }
   }
 }
-function renderOnce(dt = 0) {
+function renderOnce(dt = 0, deterministic = false) {
   renderer.info.reset();
-  post.composer.render(dt);
+  renderer.shadowMap.needsUpdate = true; // 每帧只更新一次阴影贴图（TAA 场景渲染与 N8AO 深度渲染共享）
+  post.render(dt, deterministic || dt === 0);
   emitFrame(t);
 }
 function onFrame(cb) {
@@ -826,7 +845,7 @@ function seek(time) {
   controls.enabled = false;
   controls.autoRotate = false;
   applyTime(t);
-  renderOnce(0);
+  renderOnce(0, true);
   updateOverlay(true);
   return state();
 }
@@ -897,15 +916,16 @@ function buildUI() {
   });
 }
 
-const SHADOW_SIZE = { high: 4096, balanced: 2048, low: 1024 };
+const SHADOW_SIZE = { high: 2048, balanced: 1024, low: 512 };
 function setQuality(q) {
   quality = q === 'low' ? 'low' : q === 'high' ? 'high' : 'balanced';
   const ss = SHADOW_SIZE[quality];
   key.shadow.mapSize.set(ss, ss);
   if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
   post.setAOQuality(quality);
-  post.ao.enabled = quality !== 'low';
+  post.resetTAA();
   layoutStage();
+  if (seekMode) renderOnce(0, true);
   return quality;
 }
 
@@ -970,7 +990,8 @@ const api = {
     lastInteract = t;
     controls.autoRotate = false;
     visDirty = true;
-    if (seekMode) { renderOnce(0); updateOverlay(true); }
+    post.resetTAA();
+    if (seekMode) { renderOnce(0, true); updateOverlay(true); }
     return api.getCameraPose();
   },
   getCameraPose() {
@@ -1093,21 +1114,26 @@ function frame() {
       }
     }
   }
-  if (!seekMode) t += dt;
+  // 暂停 / 确定性出图（seekMode）时不在 RAF 里重绘：画面由 seek / trigger / setCameraPose / applyView 等显式触发，
+  // 否则实时 TAA 会覆盖刚累积好的确定性帧，导致同一 t 的导出结果随等待帧数漂移。
   if (!seekMode) {
+    t += dt;
     if (shot) applyCameraAt(t);
     animateModels(t);
     if (fx) fx.update(t);
     if (!controls.autoRotate && t - lastInteract > 7 && !shot) controls.autoRotate = true;
     if (!shot) controls.update();
-  }
-  renderOnce(dt);
-  updateOverlay();
-  frames++; fpsT += dt;
-  if (fpsT >= 0.5) { fps = frames / fpsT; frames = 0; fpsT = 0; updateStatsText(); }
-  if (readyPending && ui.loader.classList.contains('done')) {
-    readyFrames++;
-    if (readyFrames === 3) { window.__ready = true; readyPending = false; }
+    renderOnce(dt);
+    updateOverlay();
+    frames++; fpsT += dt;
+    if (fpsT >= 0.5) { fps = frames / fpsT; frames = 0; fpsT = 0; updateStatsText(); }
+    if (readyPending && ui.loader.classList.contains('done')) {
+      readyFrames++;
+      if (readyFrames === 3) { window.__ready = true; readyPending = false; }
+    }
+  } else if (readyPending && ui.loader.classList.contains('done')) {
+    // 初始即 ?t= 直达静态帧时也要正常就绪
+    window.__ready = true; readyPending = false;
   }
 }
 

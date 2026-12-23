@@ -21,9 +21,10 @@ Every organ in Organ Lab is generated purely from math—signed distance fields 
 Medical 3D assets are usually either hyper-realistic (intimidating for general education), heavy to bundle, or locked behind restrictive licenses. Organ Lab solves this with code:
 
 - **100% Procedural (~3.0M triangles)** — 26 organs (`20k`–`247k` triangles each) built via `organKit.js`, with a pre-baked binary (`organs.bin`, 50.5 MB) for instant loading and automatic Web Worker fallback.
-- **Friendly, Non-Alarmist Visual Language** — Matte coral/clay tones with a warm educational **Load / Risk Layer** (`setLoad(0..1)`) and mechanism animations (`beat`, `flow`, `supply`, `smoke`, `scanSweep`)—intentionally avoiding graphic lesions or alarm red.
+- **Friendly, Non-Alarmist Visual Language** — Matte coral/clay tones with per-tissue micro-normal / roughness detail and soft studio reflections, plus a warm educational **Load / Risk Layer** (`setLoad(0..1)`) and mechanism animations (`beat`, `flow`, `supply`, `smoke`, `scanSweep`)—intentionally avoiding graphic lesions or alarm red.
 - **212 Queryable Anatomy Anchors** — `getAnchors()` returns exact 2D screen coordinates, 3D world positions, and ray-cast occlusion status, plus auto-laid-out leader-line labels (`?labels=1`).
 - **Deterministic Timeline (`seek(t)`)** — Zero randomness. Every heartbeat, particle, scan ring, and camera move is a pure function of `t`, making frame-accurate video rendering and byte-identical snapshots effortless.
+- **AAA PBR Pipeline** — Per-tissue procedural **normal + roughness maps** on every `MeshPhysicalMaterial`, HDR studio IBL (PMREM), **TAA** (depth reprojection + variance clipping; deterministic multi-jitter accumulation for exports), **screen-space contact shadows**, N8AO, soft mipmapped bloom, **ACES Filmic tone mapping** with a subtle film grade, and a transparent-canvas CSS backdrop so cream / `#fef7e4` / RGBA transparency stay exact.
 
 <p align="center">
   <img src="docs/assets/showcase-4x3.gif" width="520" alt="Organ Lab 26-organ procedural 3D showcase" />
@@ -199,7 +200,8 @@ src/organ-lab/
   effects.js                   load layer + particles (pure functions of t)
   overlay.js                   anchor dots + leader-line labels
   lab.css
-src/post/composer.js           N8AO (half-res by default) + bloom + SMAA + linear tone mapping
+src/post/taaPass.js           TAA (depth reprojection + variance clipping) + screen-space contact shadows
+src/post/composer.js           TAA → N8AO → soft bloom → ACES Filmic tone mapping → grade / vignette / grain
 src/config/palette.js
 public/organ-lab/hra-map.json  topic -> organ -> view -> anchors -> effect mapping
 scripts/prebake_organs.mjs     bake all organs into a compact binary

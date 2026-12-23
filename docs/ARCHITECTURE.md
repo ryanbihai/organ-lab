@@ -16,7 +16,8 @@ index.html
        ├─ overlay.js      AnchorLayer — anchor dots + Chinese leader-line labels
        ├─ lib/organMaterial.js  shader patch: wet/dry roughness, micro-grain bump, grazing-angle scatter
        ├─ lib/studioEnv.js      procedural studio PMREM (specular reflection only)
-       ├─ post/composer.js   N8AO + Bloom + SMAA + linear tone mapping
+       ├─ post/taaPass.js    TAA (jitter + reprojection + variance clip) + screen-space contact shadows
+       ├─ post/composer.js   TAA → N8AO → Bloom → ACES Filmic tone mapping → grade / vignette / grain
        └─ config/palette.js
 ```
 
@@ -138,23 +139,40 @@ to the subtitle-safe area.
 
 ## 7. Background, quality
 
+- The WebGL canvas is always transparent (`alpha: true`, `premultipliedAlpha: true`, `scene.background = null`);
+  the backdrop lives on the CSS layer behind the canvas. Tone mapping / bloom therefore never tint or
+  wash out the backdrop, and alpha is preserved through the whole post stack.
 - `?bg=fef7e4` → flat `#fef7e4` (output pixels are exactly 254,247,228).
-- `?bg=transparent` → renderer `alpha: true`, `scene.background = null`, the post-processing
-  composer preserves alpha → RGBA PNG.
-- default → radial cream `CanvasTexture` backdrop + soft ground blob + shadow plane.
+- `?bg=transparent` → page background transparent, RGBA PNG.
+- default → CSS radial cream backdrop (`#fffdf8 → #fbf2e2 → #f1dfc6`) + soft ground blob + shadow plane.
+- Rendering pipeline: jittered scene render (HDR HalfFloat + depth) → TAA resolve
+  (`taaPass.js`: depth reprojection, 3×3 variance clipping, wider blend under fast camera motion;
+  `seek(t)` / deterministic export accumulates 8 (high) / 4 (balanced) / 2 (low) fixed Halton
+  sub-pixel samples and reproduces byte-identical frames) → contact-shadow pass (10-step depth ray
+  march along the key light with warm tint) → N8AO → 6-level mipmap bloom → ACES Filmic tone mapping
+  → subtle hue/saturation + contrast grade → vignette → soft-light film grain (disabled during
+  deterministic exports) → sRGB output. The shadow map is refreshed once per frame
+  (`renderer.shadowMap.autoUpdate = false`).
+- Materials: `lib/organMaterial.js` generates a tileable 256² tangent-space normal map and a 256²
+  roughness map per tissue kind (`DataTexture`, zero external assets), bound to `normalMap` /
+  `roughnessMap` on every `MeshPhysicalMaterial` (heart materials, eye iris and prebaked / worker
+  rebuilt meshes included). `ensureGroupUVs()` fills planar object-space UVs wherever prebaked /
+  worker payloads omit them. `lib/studioEnv.js` builds a HalfFloat HDR studio equirect (HDR softboxes
+  → PMREM); only its specular IBL is used, with `ior`, `specularIntensity` and `envMapIntensity`
+  tuned per tissue kind. `?exposure=` and `?envi=` remain available for tuning.
 - Quality tiers: `?quality=high|balanced|low` (or `setQuality(...)`). Default is auto-detected from
   `WEBGL_debug_renderer_info`: software rasterizer → `low`; Intel / mobile integrated GPU →
   `balanced`; discrete GPU / Apple Silicon → `high`.
-  - `high`: full-res N8AO (16 AO samples, 8 denoise samples, 2 iterations), 4096² shadow map,
-    pixel ratio ≤ 2.
-  - `balanced`: half-res N8AO (8 AO samples, 4 denoise samples, 1 iteration), 2048² shadow map,
-    pixel ratio ≤ 1.5; if interactive playback stays above ~20 ms/frame for two consecutive 36-frame
+  - `high`: full-res N8AO (16 AO samples, 8 denoise samples, 2 iterations), contact shadows,
+    8-sample deterministic TAA, 2048² shadow map, pixel ratio ≤ 2.
+  - `balanced`: half-res N8AO (8 AO samples, 4 denoise samples, 1 iteration), contact shadows,
+    4-sample deterministic TAA, 1024² shadow map, pixel ratio ≤ 1.5; if interactive playback stays above ~20 ms/frame for two consecutive 36-frame
     windows, `renderScale` steps down by 0.85 (floor 0.5×) and `post.setSize` reallocates. NB: `post.setSize(w, h)` must
     only delegate to `composer.setSize` — `EffectComposer` already calls `pass.setSize` with the
     drawing-buffer size (CSS × pixel ratio). Calling `ao.setSize(cssW, cssH)` afterwards overrides
     N8AO's internal targets with CSS pixels and produces shifted/blurred grey ghosting whenever pixel
     ratio ≠ 1.
-  - `low`: N8AO disabled, 1024² shadow map, pixel ratio 1.
+  - `low`: N8AO and contact shadows disabled, 2-sample TAA, 512² shadow map, grain off, pixel ratio 1.
   `?dpr=` pins the pixel-ratio cap and disables adaptive scaling.
 
 ## 8. HRA map & export tooling

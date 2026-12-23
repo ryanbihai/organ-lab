@@ -5,6 +5,7 @@ import {
   VESSELS, GROOVE_FAT, ARTERIES, VEINS, HEART_BOUNDS,
 } from './heartSdf.js';
 import { marchTetrahedra, projectPoint, sweepTube } from './heartGeometry.js';
+import { enhanceOrganicMat } from '../lib/organMaterial.js';
 
 // ---------- 双风格调色板 ----------
 export const PAL = {
@@ -80,8 +81,9 @@ function tissueNormalTex() {
 // ---------- 材质 ----------
 function makeMaterial(style, kind, normalTex) {
   const isA = style === 'A';
+  const organicKind = kind === 'muscle' ? 'tissue' : kind;
   if (isA) {
-    return new THREE.MeshPhysicalMaterial({
+    return enhanceOrganicMat(new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       vertexColors: true,
       roughness: kind === 'fat' ? 0.9 : kind === 'vessel' ? 0.7 : 0.86,
@@ -91,7 +93,7 @@ function makeMaterial(style, kind, normalTex) {
       sheen: 0.85,
       sheenRoughness: 0.72,
       sheenColor: new THREE.Color('#ffe9d4'),
-    });
+    }), organicKind);
   }
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
@@ -108,7 +110,7 @@ function makeMaterial(style, kind, normalTex) {
     normalMap: normalTex,
     normalScale: new THREE.Vector2(kind === 'fat' ? 0.6 : 0.62, kind === 'fat' ? 0.6 : 0.62),
   });
-  return mat;
+  return enhanceOrganicMat(mat, organicKind);
 }
 
 function mixLight(a, b, t) {
@@ -228,18 +230,18 @@ export function buildHeart(style = 'A') {
   const getCapMats = (baseHex) => {
     const key = baseHex;
     if (capCache.has(key)) return capCache.get(key);
-    const rimMat = new THREE.MeshPhysicalMaterial({
+    const rimMat = enhanceOrganicMat(new THREE.MeshPhysicalMaterial({
       color: mixLight(baseHex, pal.rimMix, 0.42),
       roughness: isA ? 0.7 : 0.38,
       clearcoat: isA ? 0.3 : 0.8,
       clearcoatRoughness: 0.3,
-    });
-    const lumenMat = new THREE.MeshPhysicalMaterial({
+    }), 'vessel');
+    const lumenMat = enhanceOrganicMat(new THREE.MeshPhysicalMaterial({
       color: pal.lumen,
       roughness: isA ? 0.85 : 0.6,
       clearcoat: 0.2,
       side: THREE.DoubleSide,
-    });
+    }), 'tissue');
     const v = { rimMat, lumenMat };
     capCache.set(key, v);
     return v;

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {
   TAU, paint, addSweep, addTorus, addSphere, clayMat, solidMat, fbm, sstep,
 } from '../lib/organKit.js';
+import { enhanceOrganicMat } from '../lib/organMaterial.js';
 
 const COL = {
   sclera: '#fbf2e1', scleraBack: '#f3e3cf', scleraHaze: '#f5cfc1', thinVein: '#ecc3b6',
@@ -409,9 +410,9 @@ export default {
     });
 
     // ---- 虹膜（球冠 + 贴图） ----
-    const irisMat = new THREE.MeshPhysicalMaterial({
+    const irisMat = enhanceOrganicMat(new THREE.MeshPhysicalMaterial({
       map: irisTexture(), roughness: 0.55, metalness: 0, clearcoat: 0.05, clearcoatRoughness: 0.4, specularIntensity: 0.45, side: THREE.DoubleSide,
-    });
+    }), 'sclera');
     const iris = new THREE.Mesh(capGeometry(0.802, 0, 0.44, 16, 64), irisMat);
     iris.name = 'iris';
     g.add(iris);

@@ -1,63 +1,109 @@
 import * as THREE from 'three';
 import {
-  EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset,
-  ToneMappingEffect, ToneMappingMode, BlendFunction,
+  EffectComposer, EffectPass, BloomEffect,
+  ToneMappingEffect, ToneMappingMode, BlendFunction, VignetteEffect, NoiseEffect, HueSaturationEffect, BrightnessContrastEffect,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import { TAARenderPass } from './taaPass.js';
 import { P } from '../config/palette.js';
 
 export function createPost(renderer, scene, camera, w, h) {
   const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
-  composer.addPass(new RenderPass(scene, camera));
 
+  // ---- 1) TAA 场景渲染（HDR HalfFloat + 深度）+ 时间抗锯齿 + 屏幕空间接触阴影 ----
+  //     替代原 RenderPass：场景只渲染一次，所有后续后处理都在解析后的线性 HDR 画面上进行。
+  const taa = new TAARenderPass(scene, camera);
+  composer.addPass(taa);
+
+  // ---- 2) 环境光遮蔽（N8AO）：半分辨率 + 深度感知上采样；high 档全分辨率 ----
   const ao = new N8AOPostPass(scene, camera, w, h);
   ao.configuration.aoRadius = 0.55;
   ao.configuration.distanceFalloff = 1.0;
   ao.configuration.intensity = 1.75;
   ao.configuration.color = new THREE.Color(P.aoWarm);
   ao.configuration.gammaCorrection = false;
-  // 默认「均衡」档：半分辨率 AO + 深度感知上采样，采样数减半（16→8 / 8→4 / 迭代 2→1）
-  // 全屏 AO 是全片最大的单帧开销；high 档由 setAOQuality('high') 还原为全分辨率高采样。
   ao.configuration.halfRes = true;
   ao.configuration.aoSamples = 8;
   ao.configuration.denoiseSamples = 4;
   ao.configuration.denoiseIterations = 1;
   composer.addPass(ao);
 
+  // ---- 3) 镜头后处理链：柔和光晕 → ACES 电影级色调映射 → 暗角 → 细腻胶片颗粒 ----
   const bloom = new BloomEffect({
     blendFunction: BlendFunction.ADD,
-    luminanceThreshold: 1.02,
-    luminanceSmoothing: 0.25,
-    intensity: 0.35,
+    luminanceThreshold: 1.42,
+    luminanceSmoothing: 0.24,
+    intensity: 0.5,
     mipmapBlur: true,
-    radius: 0.5,
+    levels: 6,          // 6 级 mip（原默认 8 级）：柔和光晕 + 更省开销
+    radius: 0.62,
   });
+  const tone = new ToneMappingEffect({
+    mode: ToneMappingMode.ACES_FILMIC,
+    whitePoint: 6.5,
+  });
+  const vignette = new VignetteEffect({
+    blendFunction: BlendFunction.NORMAL,
+    offset: 0.72,
+    darkness: 0.16,
+  });
+  const grain = new NoiseEffect({
+    blendFunction: BlendFunction.SOFT_LIGHT,
+    premultiply: true,
+  });
+  grain.blendMode.opacity.value = 0.03;
 
-  const effectPass = new EffectPass(
-    camera,
-    bloom,
-    new SMAAEffect({ preset: SMAAPreset.ULTRA }),
-    // 说明：实测 NeutralToneMapping 会把奶油底 #fef7e4 压成米黄 (237,218,179)；
-    // 改用 LINEAR（曝光 1.0）+ 控制灯光不过曝，可精确还原 #fef7e4 与糖果色板。
-    new ToneMappingEffect({ mode: ToneMappingMode.LINEAR }),
-  );
+  // 电影级调色：ACES 色调映射之后再轻微提饱和 / 提对比（补偿 ACES 高光去饱和），让器官糖果色板保持鲜活
+  const grade = new HueSaturationEffect({ saturation: 0.13 });
+  const contrast = new BrightnessContrastEffect({ brightness: 0.0, contrast: 0.045 });
+  const effectPass = new EffectPass(camera, bloom, tone, grade, contrast, vignette, grain);
   composer.addPass(effectPass);
 
   return {
-    composer, ao, bloom, effectPass,
-    /** 画质档：high = 全分辨率 AO 高采样；balanced = 半分辨率 AO 低采样（默认） */
+    composer, taa, ao, bloom, tone, grade, contrast, vignette, grain, effectPass,
+    render(dt, deterministic = false) {
+      taa.deterministic = !!deterministic;
+      // 确定性出图（seek / 逐帧导出）：关闭随时间推进的胶片颗粒，保证同一 t 多次导出逐字节一致
+      const gOp = grain.blendMode.opacity.value;
+      if (deterministic) grain.blendMode.opacity.value = 0;
+      composer.render(dt);
+      if (deterministic) grain.blendMode.opacity.value = gOp;
+    },
+    resetTAA() { taa.resetHistory(); },
+    setKeyLight(light) { taa.setKeyLight(light); },
+    setContactShadow(opts = {}) {
+      if (opts.strength !== undefined) taa.shadowStrength = opts.strength;
+      if (opts.radius !== undefined) taa.shadowRadius = opts.radius;
+      if (opts.bias !== undefined) taa.shadowBias = opts.bias;
+      if (opts.thickness !== undefined) taa.shadowThickness = opts.thickness;
+    },
+    setExposure(v) {
+      renderer.toneMappingExposure = v;
+    },
+    /** 画质档：high = 全分辨率 AO 高采样 + 8 样本确定性 TAA + 接触阴影；balanced = 半分辨率 AO + 4 样本；low = 关闭 AO/接触阴影 */
     setAOQuality(tier) {
       const hi = tier === 'high';
+      const low = tier === 'low';
+      ao.enabled = !low;
       ao.configuration.halfRes = !hi;
       ao.configuration.aoSamples = hi ? 16 : 8;
       ao.configuration.denoiseSamples = hi ? 8 : 4;
       ao.configuration.denoiseIterations = hi ? 2 : 1;
+      taa.setQuality(tier);
+      taa.setContactStrength(low ? 0 : hi ? 0.76 : 0.68);
+      bloom.intensity = low ? 0.3 : hi ? 0.52 : 0.4;
+      if (low) {
+        bloom.levels = 4;
+        grain.blendMode.opacity.value = 0;
+      } else {
+        bloom.levels = 6;
+        grain.blendMode.opacity.value = 0.03;
+      }
     },
     setSize(w, h) {
-      // 只交给 composer：它会按 renderer.getDrawingBufferSize()（CSS 尺寸 × 像素比）给每个 pass 设尺寸。
-      // 之前这里又用 CSS 像素调用 ao.setSize(w, h)，像素比 ≠ 1（125%/150% 缩放、Retina、自适应分辨率）时
-      // 会把 N8AO 的内部缓冲尺寸覆盖错（比深度缓冲小一圈），半分辨率路径下表现为灰色重影/错位模糊。
+      // 只交给 composer：它会按 renderer.getDrawingBufferSize()（CSS 尺寸 × 像素比）给每个 pass 设尺寸
       composer.setSize(w, h);
+      taa.resetHistory();
     },
     setBloom(v) { bloom.intensity = v; },
   };
