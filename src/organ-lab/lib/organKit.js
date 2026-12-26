@@ -1,5 +1,4 @@
-// 拟真器官 Lab · 风格 A（半写实玩具解剖 · 哑光软胶）公共建模工具箱
-// 复用心脏试点的 SDF 行进四面体 / 扫掠管 / 表面投影，并补充统一的顶点着色与材质
+// 拟真器官 Lab · 公共建模工具箱（v2：11 类组织微材质 DNA + SDF 厚度/曲率烘焙 aBio + 暖色凹槽着色）
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smin, smax, sdSphere, sdEllipsoid, sdRoundCone, fbm, sdfGrad } from '../heart/heartSdf.js';
@@ -20,47 +19,55 @@ export const radialPts = (n, r, cx = 0, cy = 0, phase = 0) =>
     return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
   });
 
-// ---------- 材质（风格 A：哑光软胶 / 黏土） ----------
+// ---------- 材质（升级软胶硅胶科普风 · 宽柔丝滑高光，临床高湿润交给 Clinical 模式） ----------
 const KINDS = {
-  tissue: { rough: 0.86, cc: 0.14, ccR: 0.62, sheen: 0.85, sheenColor: '#ffe9d4' },
-  vessel: { rough: 0.70, cc: 0.38, ccR: 0.42, sheen: 0.70, sheenColor: '#ffe9d4' },
-  fat: { rough: 0.90, cc: 0.14, ccR: 0.62, sheen: 0.85, sheenColor: '#ffe9d4' },
-  bone: { rough: 0.78, cc: 0.22, ccR: 0.50, sheen: 0.65, sheenColor: '#fff4e6' },
-  gloss: { rough: 0.30, cc: 0.85, ccR: 0.18, sheen: 0.35, sheenColor: '#ffffff' },
-  sclera: { rough: 0.78, cc: 0.30, ccR: 0.50, sheen: 0.55, sheenColor: '#fff4ea' }, // 巩膜：比软组织更平滑湿润
+  tissue:     { rough: 0.68, cc: 0.22, ccR: 0.50, sheen: 0.68, sheenColor: '#ffe7d2' },
+  myocardium: { rough: 0.62, cc: 0.26, ccR: 0.46, sheen: 0.60, sheenColor: '#ffdcc8' },
+  parenchyma: { rough: 0.60, cc: 0.28, ccR: 0.46, sheen: 0.54, sheenColor: '#ffe0cc' },
+  cortex:     { rough: 0.60, cc: 0.26, ccR: 0.48, sheen: 0.58, sheenColor: '#ffe4d6' },
+  pleura:     { rough: 0.64, cc: 0.24, ccR: 0.48, sheen: 0.64, sheenColor: '#ffe6d8' },
+  vessel:     { rough: 0.54, cc: 0.38, ccR: 0.36, sheen: 0.52, sheenColor: '#ffe6d6' },
+  fat:        { rough: 0.72, cc: 0.18, ccR: 0.54, sheen: 0.72, sheenColor: '#fff0cc' },
+  membrane:   { rough: 0.60, cc: 0.26, ccR: 0.44, sheen: 0.64, sheenColor: '#fff2e2' },
+  bone:       { rough: 0.64, cc: 0.26, ccR: 0.46, sheen: 0.48, sheenColor: '#fff5e8' },
+  gloss:      { rough: 0.20, cc: 0.94, ccR: 0.12, sheen: 0.25, sheenColor: '#ffffff' },
+  sclera:     { rough: 0.52, cc: 0.44, ccR: 0.34, sheen: 0.44, sheenColor: '#fff4ea' },
 };
 const _mats = new Map();
 export function clayMat(kind = 'tissue') {
-  if (_mats.has(kind)) return _mats.get(kind);
-  const k = KINDS[kind] || KINDS.tissue;
+  const kName = KINDS[kind] ? kind : 'tissue';
+  if (_mats.has(kName)) return _mats.get(kName);
+  const k = KINDS[kName];
   const m = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, vertexColors: true, roughness: k.rough, metalness: 0,
     clearcoat: k.cc, clearcoatRoughness: k.ccR,
-    sheen: k.sheen, sheenRoughness: 0.72, sheenColor: new THREE.Color(k.sheenColor),
-    side: THREE.DoubleSide, // 双面渲染（剖开结构 / 薄壁更稳）
+    sheen: k.sheen, sheenRoughness: 0.66, sheenColor: new THREE.Color(k.sheenColor),
+    side: THREE.DoubleSide,
   });
-  m.name = `clay:${kind}`; // 供 Worker 序列化识别（重建时复用同一缓存材质）
-  enhanceOrganicMat(m, KINDS[kind] ? kind : 'tissue');
-  _mats.set(kind, m);
+  m.name = `clay:${kName}`;
+  enhanceOrganicMat(m, kName);
+  _mats.set(kName, m);
   return m;
 }
 const _solids = new Map();
 export function solidMat(hex, kind = 'tissue', opts = {}) {
-  const key = `${hex}|${kind}|${opts.side || ''}|${opts.opacity ?? ''}|${opts.rough ?? ''}|${opts.cc ?? ''}`;
+  const kName = KINDS[kind] ? kind : 'tissue';
+  const key = `${hex}|${kName}|${opts.side || ''}|${opts.opacity ?? ''}|${opts.rough ?? ''}|${opts.cc ?? ''}`;
   if (_solids.has(key)) return _solids.get(key);
-  const k = KINDS[kind] || KINDS.tissue;
+  const k = KINDS[kName];
   const transparent = opts.opacity !== undefined;
   const m = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(hex),
     roughness: opts.rough ?? k.rough, metalness: 0,
     clearcoat: opts.cc ?? k.cc, clearcoatRoughness: k.ccR,
-    sheen: opts.sheen ?? k.sheen, sheenRoughness: 0.72, sheenColor: new THREE.Color(k.sheenColor),
+    sheen: opts.sheen ?? k.sheen, sheenRoughness: 0.66, sheenColor: new THREE.Color(k.sheenColor),
     side: opts.side === 'single' ? THREE.FrontSide : THREE.DoubleSide,
     transparent, opacity: opts.opacity ?? 1, depthWrite: !transparent,
   });
   if (opts.emissive) { m.emissive = new THREE.Color(opts.emissive); m.emissiveIntensity = opts.emiInt ?? 0.6; }
-  m.name = `solid:${key}`;
-  enhanceOrganicMat(m, KINDS[kind] ? kind : 'tissue');
+  m.name = `solid:${kName}:${key}`;
+  m.userData.organicKind = kName;
+  enhanceOrganicMat(m, kName);
   _solids.set(key, m);
   return m;
 }
@@ -68,11 +75,12 @@ export function mixHex(a, b, t) {
   return '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 }
 
-// ---------- 顶点着色（着色 + 噪声色差 + 可选 SDF 凹陷遮蔽） ----------
+// ---------- 顶点着色 + SDF 厚度/曲率烘焙（aBio） ----------
 export function paint(geo, color, opts = {}) {
   const pos = geo.attributes.position, nor = geo.attributes.normal;
   const n = pos.count;
   const cols = new Float32Array(n * 3);
+  const bio = new Uint8Array(n * 2);
   const base = new THREE.Color(color);
   const c = new THREE.Color();
   const occ = opts.occ || null;
@@ -80,20 +88,48 @@ export function paint(geo, color, opts = {}) {
   const dep = opts.occDepth ?? [0.15, 0.4];
   const varAmp = opts.varAmp ?? 0.09, varFreq = opts.varFreq ?? 3.1;
   const fn = opts.fn || null;
+  const defaultThin = opts.thinness ?? 0.44;
+  const defaultCurv = opts.curvature ?? 0.0;
+
   for (let i = 0; i < n; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     c.copy(base);
     if (fn) fn(c, x, y, z, i);
-    let k = 1 + varAmp * (fbm(x * varFreq + 1.3, y * varFreq - 0.7, z * varFreq + 2.1) - 0.5) * 2;
-    if (occ) {
+    const nVar = 1 + varAmp * (fbm(x * varFreq + 1.3, y * varFreq - 0.7, z * varFreq + 2.1) - 0.5) * 2;
+    let ao = 1.0;
+    let thin = defaultThin;
+    let curv = defaultCurv;
+    if (occ && nor) {
       const nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i);
-      const d2 = occ(x + nx * dep[0], y + ny * dep[0], z + nz * dep[0]);
-      const d3 = occ(x + nx * dep[1], y + ny * dep[1], z + nz * dep[1]);
-      k *= 1 - amt[0] * clamp01(-d2 / dep[0]) - amt[1] * clamp01(-d3 / dep[1]);
+      const dOut1 = occ(x + nx * dep[0], y + ny * dep[0], z + nz * dep[0]);
+      const dOut2 = occ(x + nx * dep[1], y + ny * dep[1], z + nz * dep[1]);
+      ao = clamp01(1 - amt[0] * clamp01(-dOut1 / dep[0]) - amt[1] * clamp01(-dOut2 / dep[1]));
+
+      // 向内步进测量局部厚度（thinness: 1=薄缘透光，0=厚实内核）
+      const dIn1 = occ(x - nx * 0.16, y - ny * 0.16, z - nz * 0.16);
+      const dIn2 = occ(x - nx * 0.42, y - ny * 0.42, z - nz * 0.42);
+      const thick1 = clamp01(-dIn1 / 0.16);
+      const thick2 = clamp01(-dIn2 / 0.42);
+      thin = clamp01(1.0 - (0.42 * thick1 + 0.58 * thick2));
+
+      // SDF 拉普拉斯近似平均曲率：凸脊 > 0，凹沟 < 0
+      const ch = 0.09;
+      const dP = occ(x + nx * ch, y + ny * ch, z + nz * ch);
+      const dM = occ(x - nx * ch, y - ny * ch, z - nz * ch);
+      curv = Math.max(-1, Math.min(1, ((dP + dM) / ch) * 1.15));
     }
-    cols[i * 3] = c.r * k; cols[i * 3 + 1] = c.g * k; cols[i * 3 + 2] = c.b * k;
+    // 凹陷阴影向暖红/暖色微偏移，替代线性压黑（消除灰泥感）
+    const aoR = Math.pow(ao, 0.80);
+    const aoG = Math.pow(ao, 1.04);
+    const aoB = Math.pow(ao, 1.12);
+    cols[i * 3]     = clamp01(c.r * nVar * aoR);
+    cols[i * 3 + 1] = clamp01(c.g * nVar * aoG);
+    cols[i * 3 + 2] = clamp01(c.b * nVar * aoB);
+    bio[i * 2]      = Math.round(clamp01(thin) * 255);
+    bio[i * 2 + 1]  = Math.round(clamp01(curv * 0.5 + 0.5) * 255);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  geo.setAttribute('aBio', new THREE.BufferAttribute(bio, 2, true));
   return geo;
 }
 
@@ -103,6 +139,7 @@ export function sdfMesh(group, sdf, min, max, step, color, opts = {}) {
   paint(geo, color, {
     occ: opts.noOcc ? null : sdf, occAmt: opts.occAmt, occDepth: opts.occDepth,
     varAmp: opts.varAmp ?? 0.09, varFreq: opts.varFreq ?? 3.0, fn: opts.fn,
+    thinness: opts.thinness, curvature: opts.curvature,
   });
   const mesh = new THREE.Mesh(geo, clayMat(opts.kind || 'tissue'));
   mesh.castShadow = true; mesh.receiveShadow = true;
@@ -118,8 +155,8 @@ export function addCap(group, info, facing, colorHex, kind = 'vessel', opts = {}
   const q = new THREE.Quaternion().setFromUnitVectors(_zAxis, t);
   const R = Math.max(0.012, info.radius);
   const tube = Math.max(0.006, Math.min(0.022, R * 0.18));
-  const rimMat = solidMat(opts.rim || mixHex(colorHex, '#fff1e2', 0.42), kind, { cc: 0.3, rough: 0.6 });
-  const lumenMat = solidMat(opts.lumen || '#7f3a38', 'tissue', { rough: 0.85, cc: 0.15, side: 'double' });
+  const rimMat = solidMat(opts.rim || mixHex(colorHex, '#fff1e2', 0.42), kind, { cc: 0.36, rough: 0.54 });
+  const lumenMat = solidMat(opts.lumen || '#6e2e2d', 'tissue', { rough: 0.78, cc: 0.20, side: 'double' });
   const rim = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.004, R - tube * 0.6), tube, 8, 20), rimMat);
   rim.position.copy(info.pos).addScaledVector(t, -0.002);
   rim.quaternion.copy(q);
@@ -129,15 +166,29 @@ export function addCap(group, info, facing, colorHex, kind = 'vessel', opts = {}
   group.add(rim, lumen);
 }
 
-// ---------- 扫掠管（可选：SDF 投影贴附 / 切口封口 / 顶点着色） ----------
+// ---------- 扫掠管（支持 SDF 逐环贴附 / 扁带截面 aspect / 首尾埋入渐细 / 切口封口 / 顶点着色） ----------
 export function addSweep(group, def) {
   let pts = def.pts;
-  if (def.sdf) pts = pts.map((p) => projectPoint(def.sdf, p, def.push ?? 0, def.iters ?? 9));
-  const sw = sweepTube(pts, def.radii, { radial: def.radial ?? 14, segT: def.segT, bump: def.bump });
+  if (def.sdf && !def.projectDense) pts = pts.map((p) => projectPoint(def.sdf, p, def.push ?? 0, def.iters ?? 9));
+  const sw = sweepTube(pts, def.radii, {
+    radial: def.radial ?? 14, segT: def.segT, bump: def.bump,
+    aspect: def.aspect ?? 1.0,
+    sdf: def.projectDense || def.alignSdf ? def.sdf : null,
+    alignSdf: !!def.alignSdf,
+    projectDense: !!def.projectDense,
+    push: def.push ?? 0,
+    buryStart: def.buryStart ?? 0,
+    buryEnd: def.buryEnd ?? 0,
+    taperStart: def.taperStart ?? 0,
+    taperEnd: def.taperEnd ?? 0,
+  });
   const kind = def.kind || 'vessel';
+  const avgR = Array.isArray(def.radii) ? def.radii.reduce((a, b) => a + b, 0) / def.radii.length : 0.08;
+  const tubeThin = def.thinness ?? clamp01(1.0 - avgR * 2.4);
   paint(sw.geometry, def.color, {
     occ: def.occ || null, occAmt: def.occAmt, occDepth: def.occDepth,
     varAmp: def.varAmp ?? 0.08, varFreq: def.varFreq ?? 3.0, fn: def.fn,
+    thinness: tubeThin, curvature: def.curvature ?? 0.18,
   });
   const mesh = new THREE.Mesh(sw.geometry, clayMat(kind));
   mesh.castShadow = true; mesh.receiveShadow = true;
@@ -149,10 +200,10 @@ export function addSweep(group, def) {
   return sw;
 }
 
-// ---------- 简单几何体（带顶点着色，共用软胶材质） ----------
+// ---------- 简单几何体（带顶点着色与 aBio，共用软胶材质） ----------
 export function addSphere(group, r, pos, color, kind = 'tissue', opts = {}) {
   const geo = new THREE.SphereGeometry(r, opts.seg ?? 24, opts.segH ?? 16);
-  paint(geo, color, { varAmp: opts.varAmp ?? 0.05 });
+  paint(geo, color, { varAmp: opts.varAmp ?? 0.05, thinness: opts.thinness ?? clamp01(1.0 - r * 1.4), curvature: 0.22 });
   const m = new THREE.Mesh(geo, clayMat(kind));
   m.position.set(...pos);
   if (opts.scale) m.scale.set(...opts.scale);
@@ -164,7 +215,7 @@ export function addSphere(group, r, pos, color, kind = 'tissue', opts = {}) {
 
 export function addTorus(group, R, tube, pos, color, kind = 'tissue', opts = {}) {
   const geo = new THREE.TorusGeometry(R, tube, opts.segR ?? 14, opts.segT ?? 32);
-  paint(geo, color, { varAmp: opts.varAmp ?? 0.05 });
+  paint(geo, color, { varAmp: opts.varAmp ?? 0.05, thinness: opts.thinness ?? clamp01(1.0 - tube * 3.0), curvature: 0.25 });
   const m = new THREE.Mesh(geo, clayMat(kind));
   m.position.set(...pos);
   if (opts.rot) m.rotation.set(...opts.rot);
@@ -176,7 +227,7 @@ export function addTorus(group, R, tube, pos, color, kind = 'tissue', opts = {})
 
 export function addCyl(group, rt, rb, h, pos, color, kind = 'tissue', opts = {}) {
   const geo = new THREE.CylinderGeometry(rt, rb, h, opts.seg ?? 28, 1, !!opts.open, opts.thetaStart ?? 0, opts.thetaLen ?? TAU);
-  paint(geo, color, { varAmp: opts.varAmp ?? 0.06 });
+  paint(geo, color, { varAmp: opts.varAmp ?? 0.06, thinness: opts.thinness ?? clamp01(1.0 - (rt + rb) * 1.2), curvature: 0.16 });
   const m = new THREE.Mesh(geo, clayMat(kind));
   m.position.set(...pos);
   if (opts.rot) m.rotation.set(...opts.rot);
@@ -185,7 +236,7 @@ export function addCyl(group, rt, rb, h, pos, color, kind = 'tissue', opts = {})
   return m;
 }
 
-// ---------- 器官内部静态合批（按材质合并，保留顶点色） ----------
+// ---------- 器官内部静态合批（按材质合并，保留顶点色与 aBio） ----------
 export function mergeByMaterial(root) {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -202,13 +253,18 @@ export function mergeByMaterial(root) {
     const b = buckets.get(key);
     const gg = g.index ? g.toNonIndexed() : g.clone();
     for (const name of Object.keys(gg.attributes)) {
-      if (!['position', 'normal', 'uv', 'color'].includes(name)) gg.deleteAttribute(name);
+      if (!['position', 'normal', 'uv', 'color', 'aBio'].includes(name)) gg.deleteAttribute(name);
     }
     const cnt = gg.attributes.position.count;
     if (!gg.attributes.uv) gg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(cnt * 2), 2));
     if (!gg.attributes.color) {
       const c = new Float32Array(cnt * 3); c.fill(1);
       gg.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    }
+    if (!gg.attributes.aBio) {
+      const bio = new Uint8Array(cnt * 2);
+      for (let i = 0; i < cnt; i++) { bio[i * 2] = 112; bio[i * 2 + 1] = 128; }
+      gg.setAttribute('aBio', new THREE.BufferAttribute(bio, 2, true));
     }
     if (gg.attributes.color.itemSize !== 3) gg.deleteAttribute('color');
     gg.morphAttributes = {};

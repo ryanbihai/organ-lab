@@ -1,7 +1,7 @@
 // AAA 渲染管线第一步：抖动子像素场景渲染 + 时间抗锯齿（TAA）+ 屏幕空间接触阴影（Contact Shadows）
-//  - 实时：逐帧 Halton 亚像素抖动 → 深度重投影历史帧 → 3×3 方差裁剪防拖影 → 历史混合；相机转动时自动收紧混合权重
-//  - 确定性出图（seek / 视频逐帧）：在同一 t 下累积 N 个抖动子像素样本，得到无拖影的高质量静态帧
-//  - 接触阴影：用当前帧深度沿主光方向做屏幕空间步进，按遮挡距离累积柔和接触阴影，与 N8AO 叠加
+//  - 实时：逐帧 Halton 亚像素抖动 → 深度重投影历史帧 → 3×3 方差裁剪防拖影 → 历史混合
+//  - 确定性出图（seek / 视频逐帧）：累积 N 个抖动子像素样本（末样本固定 0 抖动以保证深度与接触阴影像素级精确对齐）
+//  - 接触阴影：用未抖动帧深度沿主光方向做平滑屏幕空间步进，暖红次表面友好色调柔和叠加
 import * as THREE from 'three';
 import { Pass } from 'postprocessing';
 
@@ -45,7 +45,6 @@ void main() {
   vec3 mean = m1 / 9.0;
   vec3 var = max(m2 / 9.0 - mean * mean, 0.0);
   vec3 sig = sqrt(var);
-  // 方差裁剪：只接受当前 3×3 邻域亮度范围内的历史值，抑制动态/遮挡边缘拖影
   hist = clamp(hist, mean - sig * 1.15, mean + sig * 1.15);
   vec3 col = mix(cur.rgb, hist, uBlend);
   gl_FragColor = vec4(col, cur.a);
@@ -55,7 +54,7 @@ const ACCUM_FS = /* glsl */`
 precision highp float;
 uniform sampler2D tCurrent;
 uniform sampler2D tHistory;
-uniform float uWeight; // 历史权重
+uniform float uWeight;
 uniform float uReset;
 varying vec2 vUv;
 void main() {
@@ -80,6 +79,7 @@ uniform float uShadowStrength;
 uniform float uShadowRadius;
 uniform float uShadowBias;
 uniform float uShadowThickness;
+uniform vec3 uShadowTint;
 varying vec2 vUv;
 float linearDepth(float d) {
   float z = d * 2.0 - 1.0;
@@ -94,11 +94,11 @@ void main() {
       wp /= wp.w;
       float maxT = uShadowRadius;
       float occ = 0.0;
-      float stepLen = maxT / 10.0;
-      // 用像素质子偏移起点，减少条带感
+      float stepLen = maxT / 12.0;
       float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-      for (int i = 0; i < 10; i++) {
-        float t = (float(i) + jitter) * stepLen + 0.012;
+      // 软累积接触阴影（而非硬断 break），消除曲面褶皱阶梯伪影
+      for (int i = 0; i < 12; i++) {
+        float t = (float(i) + jitter) * stepLen + 0.014;
         vec3 p = wp.xyz + uLightDir * t;
         vec4 cp = uViewProj * vec4(p, 1.0);
         if (cp.w <= 0.0) continue;
@@ -110,14 +110,13 @@ void main() {
         float rayDist = linearDepth(cp.z / cp.w * 0.5 + 0.5);
         float diff = rayDist - sampleDist;
         if (diff > uShadowBias && diff < uShadowThickness) {
-          occ = (1.0 - float(i) / 10.0) * (1.0 - t / (maxT * 1.15));
-          occ = clamp(occ * 1.35, 0.0, 1.0);
-          break;
+          float fade = (1.0 - float(i) / 12.0) * (1.0 - t / (maxT * 1.15));
+          float thickFade = smoothstep(uShadowThickness, uShadowBias, diff);
+          occ = max(occ, clamp(fade * thickFade * 1.25, 0.0, 1.0));
         }
       }
       float sh = 1.0 - occ * uShadowStrength;
-      vec3 shadowTint = vec3(0.62, 0.50, 0.43);
-      col.rgb *= mix(shadowTint, vec3(1.0), sh);
+      col.rgb *= mix(uShadowTint, vec3(1.0), sh);
     }
   }
   gl_FragColor = col;
@@ -142,12 +141,12 @@ export class TAARenderPass extends Pass {
     this.scene3 = scene;
     this.cam = camera;
     this.width = 1; this.height = 1;
-    this.samples = 6;          // 确定性出图累积样本数
+    this.samples = 6;
     this.contactEnabled = true;
-    this.shadowStrength = 0.72;
-    this.shadowRadius = 1.05;
-    this.shadowBias = 0.035;
-    this.shadowThickness = 0.85;
+    this.shadowStrength = 0.62;
+    this.shadowRadius = 0.95;
+    this.shadowBias = 0.032;
+    this.shadowThickness = 0.78;
     this.blend = 0.92;
     this.valid = false;
     this.frameIndex = 0;
@@ -183,14 +182,13 @@ export class TAARenderPass extends Pass {
         uViewMatrix: { value: new THREE.Matrix4() },
         uLightDir: { value: this.lightDir.clone() }, uResolution: { value: new THREE.Vector2(1, 1) },
         uNear: { value: 0.1 }, uFar: { value: 220 },
-        uShadowStrength: { value: 0.72 }, uShadowRadius: { value: 1.05 }, uShadowBias: { value: 0.035 }, uShadowThickness: { value: 0.85 },
+        uShadowStrength: { value: 0.56 }, uShadowRadius: { value: 0.95 }, uShadowBias: { value: 0.032 }, uShadowThickness: { value: 0.78 },
+        uShadowTint: { value: new THREE.Vector3(0.68, 0.56, 0.52) },
       },
     });
-    // 临时矩阵
     this._invVP = new THREE.Matrix4();
     this._vp = new THREE.Matrix4();
     this._baseP = new THREE.Matrix4();
-
     this._alloc(1, 1);
   }
 
@@ -229,7 +227,7 @@ export class TAARenderPass extends Pass {
 
   resetHistory() { this.valid = false; this.frameIndex = 0; }
 
-  setQuality(tier, aoHigh) {
+  setQuality(tier) {
     if (tier === 'low') { this.samples = 2; this.contactEnabled = false; }
     else if (tier === 'balanced') { this.samples = 4; this.contactEnabled = true; }
     else { this.samples = 8; this.contactEnabled = true; }
@@ -238,6 +236,10 @@ export class TAARenderPass extends Pass {
   setContactStrength(v) {
     this.shadowStrength = v;
     this.outputMat.uniforms.uShadowStrength.value = this.contactEnabled ? v : 0;
+  }
+
+  setShadowTint(r, g, b) {
+    this.outputMat.uniforms.uShadowTint.value.set(r, g, b);
   }
 
   setKeyLight(light) {
@@ -256,7 +258,7 @@ export class TAARenderPass extends Pass {
   }
 
   _applyJitter(camera, jx, jy) {
-    camera.updateProjectionMatrix();
+    camera.projectionMatrix.copy(this._baseP);
     const e = camera.projectionMatrix.elements;
     e[8] += (jx * 2.0) / this.width;
     e[9] += (jy * 2.0) / this.height;
@@ -266,8 +268,8 @@ export class TAARenderPass extends Pass {
   _restoreCamera(camera) {
     camera.projectionMatrix.copy(this._baseP);
     camera.projectionMatrixInverse.copy(this._baseP).invert();
-    this._invVP.copy(camera.projectionMatrix).multiply(camera.matrixWorldInverse).invert();
     this._vp.copy(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+    this._invVP.copy(this._vp).invert();
   }
 
   _renderQuad(renderer, mat, target) {
@@ -302,7 +304,7 @@ export class TAARenderPass extends Pass {
     this._renderQuad(renderer, this.outputMat, target);
   }
 
-  render(renderer, inputBuffer, outputBuffer, deltaTime, stencilTest) {
+  render(renderer, inputBuffer, outputBuffer) {
     const camera = this.cam;
     if (!camera || !this.scene3) return;
     camera.updateProjectionMatrix();
@@ -310,11 +312,12 @@ export class TAARenderPass extends Pass {
     const target = outputBuffer;
 
     if (this.deterministic && this.samples > 1) {
-      // 确定性累积：同一时刻多抖动子像素样本 → 平均，无历史拖影
+      // 确定性累积：前 N-1 次 Halton 抖动，末样本 (s = n - 1) 使用 (0, 0) 零抖动，
+      // 这样最终留存在 sceneRT.depthTexture 的深度与未抖动相机严格对齐，彻底消除接触阴影亚像素错位
       const n = this.samples;
       const swap = () => { const t = this.histRead; this.histRead = this.histWrite; this.histWrite = t; };
       for (let s = 0; s < n; s++) {
-        const j = JITTER[s % JITTER.length];
+        const j = s === n - 1 ? [0, 0] : JITTER[s % JITTER.length];
         this._applyJitter(camera, j[0], j[1]);
         this._renderScene(renderer, camera);
         const au = this.accumMat.uniforms;
@@ -325,7 +328,6 @@ export class TAARenderPass extends Pass {
         this._renderQuad(renderer, this.accumMat, this.histWrite);
         swap();
       }
-      // 恢复相机投影（N8AO 等后续 pass 使用未抖动投影）
       this._restoreCamera(camera);
       this.valid = false;
       this._output(renderer, camera, target);
@@ -333,7 +335,7 @@ export class TAARenderPass extends Pass {
       return;
     }
 
-    // 实时 TAA：单调推进子像素抖动索引，历史帧做深度重投影 + 方差裁剪
+    // 实时 TAA
     const j = JITTER[this.frameIndex % JITTER.length];
     this.frameIndex++;
     this._applyJitter(camera, j[0], j[1]);
@@ -354,8 +356,9 @@ export class TAARenderPass extends Pass {
     const swapped = this.histRead; this.histRead = this.histWrite; this.histWrite = swapped;
     this.prevViewProj.copy(this._vp);
     this.valid = true;
-    this._restoreCamera(camera);
+    // 实时模式下：输出接触阴影使用与 sceneRT.depthTexture 匹配的抖动矩阵，再恢复相机给后续 pass
     this._output(renderer, camera, target);
+    this._restoreCamera(camera);
     renderer.setRenderTarget(null);
   }
 

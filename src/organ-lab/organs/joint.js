@@ -115,12 +115,12 @@ export default {
 
     // ---- 股骨远端 ----
     sdfMesh(g, femurDistalSdf, [-0.56, -0.24, -0.32], [0.56, 1.22, 0.34], 0.022, COL.bone, {
-      varAmp: 0.035, varFreq: 2.6, occAmt: [0.34, 0.22], occDepth: [0.10, 0.28], name: 'femur-distal', fn: boneFn,
+      kind: 'bone', varAmp: 0.035, varFreq: 2.6, occAmt: [0.34, 0.22], occDepth: [0.10, 0.28], name: 'femur-distal', fn: boneFn,
     });
 
     // ---- 胫骨 + 腓骨 ----
     sdfMesh(g, tibiaFibulaSdf, [-0.50, -1.24, -0.32], [0.56, -0.32, 0.30], 0.022, COL.bone, {
-      varAmp: 0.035, varFreq: 2.6, occAmt: [0.34, 0.22], occDepth: [0.10, 0.28], name: 'tibia-fibula', fn: tibiaFn,
+      kind: 'bone', varAmp: 0.035, varFreq: 2.6, occAmt: [0.34, 0.22], occDepth: [0.10, 0.28], name: 'tibia-fibula', fn: tibiaFn,
     });
 
     // ---- 关节软骨（珠光） ----

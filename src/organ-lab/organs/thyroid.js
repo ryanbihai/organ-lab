@@ -56,7 +56,7 @@ export default {
 
     // ---- 甲状腺腺体 ----
     sdfMesh(g, thyroidSdf, [-0.94, -0.88, -0.48], [0.94, 0.98, 0.50], 0.021, COL.gland, {
-      varAmp: 0.06, varFreq: 3.0, occAmt: [0.42, 0.26], occDepth: [0.06, 0.17], name: 'thyroid',
+      kind: 'parenchyma', varAmp: 0.06, varFreq: 3.0, occAmt: [0.42, 0.26], occDepth: [0.06, 0.17], name: 'thyroid',
       fn: (c, x, y, z) => {
         const g1 = fbm(x * 3.3 + 1.1, y * 3.3 - 0.6, z * 3.3 + 2.3);
         const g2 = fbm(x * 7.8 + 4.0, y * 7.8 + 1.0, z * 7.8 - 2.0);

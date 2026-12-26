@@ -143,27 +143,27 @@ export default {
 
     // ---- 外层牙体（釉质牙冠 + 牙根）：切面 z ≤ 0 ----
     sdfMesh(g, (x, y, z) => smax(toothOuterSdf(x, y, z), z - 0.0, 0.012), [-0.52, -0.86, -0.36], [0.52, 0.80, 0.06], 0.016, COL.enamel, {
-      varAmp: 0.03, varFreq: 2.8, occAmt: [0.30, 0.18], occDepth: [0.06, 0.18], name: 'tooth-outer', fn: outerFn,
+      kind: 'gloss', varAmp: 0.03, varFreq: 2.8, occAmt: [0.30, 0.18], occDepth: [0.06, 0.18], name: 'tooth-outer', fn: outerFn,
     });
 
     // ---- 牙本质层：切面 z ≤ 0.014（高出釉质切面，形成阶梯剖面） ----
     sdfMesh(g, (x, y, z) => smax(dentinSdf(x, y, z), z - 0.014, 0.010), [-0.40, -0.72, -0.30], [0.40, 0.66, 0.05], 0.015, COL.dentin, {
-      varAmp: 0.035, varFreq: 3.0, occAmt: [0.26, 0.16], occDepth: [0.05, 0.14], name: 'dentin', fn: dentinFn,
+      kind: 'bone', varAmp: 0.035, varFreq: 3.0, occAmt: [0.26, 0.16], occDepth: [0.05, 0.14], name: 'dentin', fn: dentinFn,
     });
 
     // ---- 牙髓：切面 z ≤ 0.028（最前层，露出髓腔与根管） ----
     sdfMesh(g, (x, y, z) => smax(pulpSdf(x, y, z), z - 0.028, 0.008), [-0.28, -0.70, -0.24], [0.28, 0.60, 0.06], 0.012, COL.pulp, {
-      varAmp: 0.04, varFreq: 3.2, occAmt: [0.24, 0.15], occDepth: [0.04, 0.12], name: 'pulp', fn: pulpFn,
+      kind: 'vessel', varAmp: 0.04, varFreq: 3.2, occAmt: [0.24, 0.15], occDepth: [0.04, 0.12], name: 'pulp', fn: pulpFn,
     });
 
     // ---- 牙龈袖口：切面 z ≤ 0.020 ----
     sdfMesh(g, (x, y, z) => smax(gumSdf(x, y, z), z - 0.020, 0.014), [-0.62, -0.30, -0.22], [0.62, 0.14, 0.06], 0.020, COL.gum, {
-      varAmp: 0.05, varFreq: 3.0, occAmt: [0.28, 0.18], occDepth: [0.05, 0.14], name: 'gingiva', fn: gumFn,
+      kind: 'tissue', varAmp: 0.05, varFreq: 3.0, occAmt: [0.28, 0.18], occDepth: [0.05, 0.14], name: 'gingiva', fn: gumFn,
     });
 
     // ---- 牙槽骨：切面 z ≤ -0.015（位于牙根之后） ----
     sdfMesh(g, (x, y, z) => smax(boneSdf(x, y, z), z + 0.015, 0.016), [-0.66, -1.06, -0.24], [0.66, -0.08, 0.02], 0.019, COL.bone, {
-      varAmp: 0.05, varFreq: 3.0, occAmt: [0.36, 0.24], occDepth: [0.06, 0.16], name: 'alveolar-bone', fn: boneFn,
+      kind: 'bone', varAmp: 0.05, varFreq: 3.0, occAmt: [0.36, 0.24], occDepth: [0.06, 0.16], name: 'alveolar-bone', fn: boneFn,
     });
 
     return g;

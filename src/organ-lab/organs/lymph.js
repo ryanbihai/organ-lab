@@ -78,17 +78,17 @@ export default {
 
     // ---- 被膜（切面 z ≤ 0） ----
     sdfMesh(g, (x, y, z) => smax(capsuleSdf(x, y, z), z - 0.0, 0.014), [-0.66, -0.50, -0.36], [0.66, 0.50, 0.07], 0.018, COL.capsule, {
-      varAmp: 0.04, varFreq: 3.0, occAmt: [0.30, 0.20], occDepth: [0.06, 0.18], name: 'capsule', fn: capsuleFn,
+      kind: 'membrane', varAmp: 0.04, varFreq: 3.0, occAmt: [0.30, 0.20], occDepth: [0.06, 0.18], name: 'capsule', fn: capsuleFn,
     });
 
     // ---- 皮质（切面 z ≤ 0.014） ----
     sdfMesh(g, (x, y, z) => smax(cortexSdf(x, y, z), z - 0.014, 0.010), [-0.56, -0.40, -0.30], [0.56, 0.40, 0.06], 0.016, COL.cortex, {
-      varAmp: 0.04, varFreq: 3.2, occAmt: [0.28, 0.18], occDepth: [0.05, 0.15], name: 'cortex', fn: cortexFn,
+      kind: 'parenchyma', varAmp: 0.04, varFreq: 3.2, occAmt: [0.28, 0.18], occDepth: [0.05, 0.15], name: 'cortex', fn: cortexFn,
     });
 
     // ---- 髓质（切面 z ≤ 0.028） ----
     sdfMesh(g, (x, y, z) => smax(medullaSdf(x, y, z), z - 0.028, 0.008), [-0.44, -0.28, -0.24], [0.58, 0.28, 0.06], 0.014, COL.medulla, {
-      varAmp: 0.04, varFreq: 3.2, occAmt: [0.26, 0.16], occDepth: [0.04, 0.12], name: 'medulla', fn: medullaFn,
+      kind: 'parenchyma', varAmp: 0.04, varFreq: 3.2, occAmt: [0.26, 0.16], occDepth: [0.04, 0.12], name: 'medulla', fn: medullaFn,
     });
 
     // ---- 淋巴滤泡 ×6（浅层皮质球形滤泡，凸出于皮质切面） ----

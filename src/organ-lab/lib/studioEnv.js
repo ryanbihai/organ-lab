@@ -1,6 +1,5 @@
-// 程序化 HDR 暖色摄影棚环境贴图（半浮点等距柱状 → PMREM），供 PBR 清漆 / 湿润表面产生
-// 物理精确的镜面反射：柔光箱亮度 > 1，经 PMREM 按粗糙度逐级预滤波后形成随视角滑动的真实高光。
-// 不加载任何外部 HDR 文件：1024×512 浮点渐变 + 多块 HDR 柔光箱，一次 PMREM 预滤波。
+// 程序化 HDR 影棚环境贴图（半浮点等距柱状 → PMREM）：
+// 暖白主柔光箱 + 顶部灯带 + 右后暖桃轮廓条 + 左侧冷天青反光板，赋予器官湿润清漆冷暖对比的物理高光。
 import * as THREE from 'three';
 
 function hdrEquirectData(W, H) {
@@ -8,29 +7,27 @@ function hdrEquirectData(W, H) {
   const toHalf = THREE.DataUtils.toHalfFloat;
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-  // 椭圆柔光箱（越靠中心越亮，边缘余弦衰减；u/v 以整张等距柱状图归一化）
   const lights = [
     // cx, cy, rx, ry, intensity, r, g, b, softness
-    [0.16, 0.21, 0.145, 0.125, 7.5, 1.00, 0.94, 0.84, 0.62], // 主光（左前上大柔光箱）
-    [0.50, 0.085, 0.30, 0.045, 5.5, 1.00, 0.97, 0.92, 0.70], // 顶部灯带
-    [0.785, 0.25, 0.055, 0.16, 4.2, 1.00, 0.80, 0.64, 0.58], // 轮廓光（右后暖橙条）
-    [0.90, 0.48, 0.07, 0.11, 1.8, 0.82, 0.90, 1.00, 0.75],   // 右侧冷补光
-    [0.34, 0.36, 0.12, 0.08, 1.1, 1.00, 0.86, 0.72, 0.85],   // 左前下方反光板
-    [0.62, 0.40, 0.10, 0.07, 0.8, 1.00, 0.90, 0.80, 0.90],   // 右前补光
+    [0.16, 0.20, 0.140, 0.120, 9.2, 1.00, 0.95, 0.87, 0.56], // 主光（左前上大柔光箱，强高光塑形）
+    [0.50, 0.080, 0.28, 0.042, 6.2, 1.00, 0.98, 0.94, 0.65], // 顶部灯带
+    [0.79, 0.24, 0.055, 0.165, 5.4, 1.00, 0.78, 0.62, 0.54], // 右后暖桃轮廓条（配合 SSS）
+    [0.91, 0.44, 0.085, 0.14, 3.0, 0.74, 0.88, 1.00, 0.70],  // 侧后冷天青补光（冷暖层次关键）
+    [0.34, 0.36, 0.12, 0.08, 1.2, 1.00, 0.88, 0.76, 0.85],   // 左前下方暖反光板
+    [0.64, 0.42, 0.10, 0.08, 1.3, 0.84, 0.92, 1.00, 0.86],   // 右前淡冷反光板
   ];
   for (let y = 0; y < H; y++) {
     const v = y / (H - 1);
-    // 天顶暖白 → 地平线米杏 → 地面暖棕（线性 HDR 值）
     let br, bg, bb;
     if (v < 0.48) {
       const t = v / 0.48;
-      br = 0.72 - 0.24 * t; bg = 0.66 - 0.24 * t; bb = 0.58 - 0.26 * t;
+      br = 0.64 - 0.20 * t; bg = 0.63 - 0.22 * t; bb = 0.62 - 0.24 * t;
     } else if (v < 0.60) {
       const t = (v - 0.48) / 0.12;
-      br = 0.48 - 0.10 * t; bg = 0.42 - 0.12 * t; bb = 0.32 - 0.12 * t;
+      br = 0.44 - 0.10 * t; bg = 0.41 - 0.11 * t; bb = 0.38 - 0.12 * t;
     } else {
       const t = Math.min(1, (v - 0.60) / 0.40);
-      br = 0.38 - 0.20 * t; bg = 0.30 - 0.18 * t; bb = 0.20 - 0.12 * t;
+      br = 0.34 - 0.18 * t; bg = 0.29 - 0.16 * t; bb = 0.24 - 0.14 * t;
     }
     for (let x = 0; x < W; x++) {
       const u = x / (W - 1);
@@ -38,7 +35,7 @@ function hdrEquirectData(W, H) {
       for (let i = 0; i < lights.length; i++) {
         const L = lights[i];
         let du = u - L[0];
-        if (du > 0.5) du -= 1; else if (du < -0.5) du += 1; // 经度环绕
+        if (du > 0.5) du -= 1; else if (du < -0.5) du += 1;
         const dv = v - L[1];
         const q = Math.sqrt((du / L[2]) * (du / L[2]) + (dv / L[3]) * (dv / L[3]));
         if (q >= 1) continue;
@@ -77,7 +74,6 @@ export function makeStudioEnv(renderer) {
     rt = null;
   }
   if (!rt) {
-    // 兜底：与旧版相同的 LDR canvas 环境
     const c = document.createElement('canvas');
     c.width = 512; c.height = 256;
     const g = c.getContext('2d');
@@ -88,16 +84,6 @@ export function makeStudioEnv(renderer) {
     grad.addColorStop(0.78, '#c79b78');
     grad.addColorStop(1.0, '#a87b5e');
     g.fillStyle = grad; g.fillRect(0, 0, 512, 256);
-    const blob = (cx, cy, rx, ry, alpha) => {
-      g.save(); g.translate(cx, cy); g.scale(rx, ry);
-      const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-      rg.addColorStop(0, `rgba(255,252,246,${alpha})`);
-      rg.addColorStop(0.55, `rgba(255,246,232,${alpha * 0.62})`);
-      rg.addColorStop(1, 'rgba(255,240,220,0)');
-      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
-    };
-    blob(96, 58, 92, 44, 1.0); blob(382, 74, 74, 34, 0.92); blob(462, 128, 46, 26, 0.55);
-    blob(256, 22, 210, 34, 0.85); blob(250, 232, 190, 30, 0.22);
     const ldr = new THREE.CanvasTexture(c);
     ldr.mapping = THREE.EquirectangularReflectionMapping;
     ldr.colorSpace = THREE.SRGBColorSpace;

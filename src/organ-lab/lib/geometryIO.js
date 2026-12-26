@@ -1,5 +1,4 @@
-// 器官几何的 Worker 传输格式：把 build()+mergeByMaterial() 之后的 Group 序列化为可转移的 TypedArray，
-// 主线程按原材质重建（clay 材质走同一缓存单例，其余按参数描述重建一次并缓存）。
+// 器官几何的 Worker 传输格式（v2：保留 aBio 厚度/曲率属性与真实组织 kind）
 import * as THREE from 'three';
 import { clayMat } from './organKit.js';
 import { enhanceOrganicMat } from './organMaterial.js';
@@ -17,16 +16,22 @@ function f32(arr, itemSize, count) {
 
 export function materialDescriptor(mat) {
   if (mat.name && mat.name.startsWith('clay:')) return { clay: mat.name.slice(5) };
+  let kind = (mat.userData && mat.userData.organicKind) || 'tissue';
+  if (mat.name && mat.name.startsWith('solid:')) {
+    const parts = mat.name.split(':');
+    if (parts.length >= 3 && parts[1]) kind = parts[1];
+  }
   return {
+    kind,
     color: mat.color ? mat.color.getHex() : 0xffffff,
     vertexColors: !!mat.vertexColors,
-    roughness: mat.roughness ?? 0.8,
+    roughness: mat.roughness ?? 0.64,
     metalness: mat.metalness ?? 0,
-    clearcoat: mat.clearcoat ?? 0,
-    clearcoatRoughness: mat.clearcoatRoughness ?? 0,
-    sheen: mat.sheen ?? 0,
-    sheenRoughness: mat.sheenRoughness ?? 0.5,
-    sheenColor: mat.sheenColor ? mat.sheenColor.getHex() : 0xffffff,
+    clearcoat: mat.clearcoat ?? 0.34,
+    clearcoatRoughness: mat.clearcoatRoughness ?? 0.38,
+    sheen: mat.sheen ?? 0.55,
+    sheenRoughness: mat.sheenRoughness ?? 0.66,
+    sheenColor: mat.sheenColor ? mat.sheenColor.getHex() : 0xffe7d2,
     side: mat.side ?? THREE.FrontSide,
     transparent: !!mat.transparent,
     opacity: mat.opacity ?? 1,
@@ -59,6 +64,16 @@ export function serializeGroup(root) {
     let col;
     if (colA && colA.itemSize === 3) col = f32(colA.array, colA.itemSize, count);
     else { col = new Float32Array(count * 3); col.fill(1); }
+    const bioA = geo.attributes.aBio;
+    const bio = new Uint8Array(count * 2);
+    if (bioA && bioA.itemSize === 2) {
+      if (bioA.array instanceof Uint8Array) bio.set(bioA.array.subarray(0, count * 2));
+      else {
+        for (let i = 0; i < count * 2; i++) bio[i] = Math.max(0, Math.min(255, Math.round(bioA.array[i] * 255)));
+      }
+    } else {
+      for (let i = 0; i < count; i++) { bio[i * 2] = 112; bio[i * 2 + 1] = 128; }
+    }
     const identity = local.equals(m4.identity());
     if (!identity) {
       const p = new THREE.Vector3(), n = new THREE.Vector3();
@@ -75,10 +90,10 @@ export function serializeGroup(root) {
     meshes.push({
       name: o.name || '', cast: !!o.castShadow, receive: !!o.receiveShadow,
       mat: materialDescriptor(o.material),
-      pos, nor, col, idx,
+      pos, nor, col, bio, idx,
       count, indexCount: idx ? idx.length : 0, identity,
     });
-    transfer.push(pos.buffer, nor.buffer, col.buffer);
+    transfer.push(pos.buffer, nor.buffer, col.buffer, bio.buffer);
     if (idx) transfer.push(idx.buffer);
   });
   return { root: rootXf, name: root.name || '', meshes, transfer };
@@ -99,7 +114,7 @@ export function materialFromDescriptor(desc) {
     emissive: new THREE.Color(desc.emissive), emissiveIntensity: desc.emissiveIntensity,
   });
   m.name = `rebuilt:${key.length}:${desc.color.toString(16)}`;
-  enhanceOrganicMat(m, 'tissue');
+  enhanceOrganicMat(m, desc.kind || 'tissue');
   _matCache.set(key, m);
   return m;
 }
@@ -117,6 +132,7 @@ export function groupFromPayload(payload) {
     geo.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(m.nor, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(m.col, 3));
+    if (m.bio) geo.setAttribute('aBio', new THREE.BufferAttribute(m.bio, 2, true));
     if (m.idx) geo.setIndex(new THREE.BufferAttribute(m.idx, 1));
     geo.computeBoundingBox();
     geo.computeBoundingSphere();

@@ -182,14 +182,14 @@ export default {
       // 卵巢固有韧带
       addSweep(g, {
         pts: [[0.78, 0.37, 0.03], [0.68, 0.44, 0.04], [0.58, 0.51, 0.05], [0.48, 0.57, 0.05]].map(mx),
-        radii: [0.028, 0.036, 0.040, 0.044], color: COL.lig, kind: 'tissue', radial: 12, segT: 20,
+        radii: [0.028, 0.036, 0.040, 0.044], color: COL.lig, kind: 'membrane', radial: 12, segT: 20,
         varAmp: 0.05, name: 'ovarian-ligament',
       });
 
       // 子宫圆韧带（末端圆钝）
       addSweep(g, {
         pts: [[0.44, 0.60, 0.22], [0.58, 0.51, 0.30], [0.72, 0.39, 0.33], [0.84, 0.26, 0.31], [0.93, 0.14, 0.27]].map(mx),
-        radii: [0.046, 0.044, 0.041, 0.037, 0.034], color: COL.lig, kind: 'tissue', radial: 12, segT: 24,
+        radii: [0.046, 0.044, 0.041, 0.037, 0.034], color: COL.lig, kind: 'membrane', radial: 12, segT: 24,
         varAmp: 0.05, name: 'round-ligament',
       });
       addSphere(g, 0.034, mx([0.93, 0.14, 0.27]), COL.lig, 'tissue', { seg: 12, segH: 9, varAmp: 0.04 });

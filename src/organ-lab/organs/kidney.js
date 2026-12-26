@@ -53,7 +53,7 @@ export default {
 
     // ---- 肾体 ----
     sdfMesh(g, kidneySdf, [-0.56, -0.94, -0.50], [0.56, 0.96, 0.50], 0.026, COL.kidney, {
-      varAmp: 0.07, varFreq: 3.6, occAmt: [0.52, 0.36], occDepth: [0.12, 0.32], name: 'kidney',
+      kind: 'parenchyma', varAmp: 0.07, varFreq: 3.6, occAmt: [0.52, 0.36], occDepth: [0.12, 0.32], name: 'kidney',
       fn: (c, x, y, z) => {
         // 外侧 / 前方隆起提亮
         const t = clamp01((x + 0.15) / 0.65);
@@ -72,7 +72,7 @@ export default {
 
     // ---- 肾上腺 ----
     sdfMesh(g, adrenalSdf, [-0.50, 0.80, -0.26], [0.32, 1.34, 0.30], 0.020, COL.adrenal, {
-      varAmp: 0.12, varFreq: 6.5, occAmt: [0.42, 0.30], occDepth: [0.08, 0.22], name: 'adrenal',
+      kind: 'fat', varAmp: 0.12, varFreq: 6.5, occAmt: [0.42, 0.30], occDepth: [0.08, 0.22], name: 'adrenal',
       fn: (c, x, y, z) => {
         // 顶面提亮
         c.lerp(new THREE.Color(COL.adrenalLight), 0.50 * clamp01((y - 0.95) / 0.36));

@@ -53,9 +53,9 @@ export function createPost(renderer, scene, camera, w, h) {
   });
   grain.blendMode.opacity.value = 0.03;
 
-  // 电影级调色：ACES 色调映射之后再轻微提饱和 / 提对比（补偿 ACES 高光去饱和），让器官糖果色板保持鲜活
-  const grade = new HueSaturationEffect({ saturation: 0.13 });
-  const contrast = new BrightnessContrastEffect({ brightness: 0.0, contrast: 0.045 });
+  // 电影级调色：ACES 色调映射之后适度提饱和（0.07 防背面过饱和）
+  const grade = new HueSaturationEffect({ saturation: 0.07 });
+  const contrast = new BrightnessContrastEffect({ brightness: 0.0, contrast: 0.04 });
   const effectPass = new EffectPass(camera, bloom, tone, grade, contrast, vignette, grain);
   composer.addPass(effectPass);
 
@@ -79,6 +79,19 @@ export function createPost(renderer, scene, camera, w, h) {
     },
     setExposure(v) {
       renderer.toneMappingExposure = v;
+    },
+    /** Clay 素模审查模式：切换纯中性灰 AO、中性接触阴影、零饱和增强，杜绝暖红染色污染 */
+    setClayMode(on) {
+      if (on) {
+        ao.configuration.color = new THREE.Color('#4c4c4c');
+        taa.setShadowTint(0.56, 0.56, 0.56);
+        grade.saturation = 0.0;
+      } else {
+        ao.configuration.color = new THREE.Color(P.aoWarm);
+        taa.setShadowTint(0.68, 0.56, 0.52);
+        grade.saturation = 0.07;
+      }
+      taa.resetHistory();
     },
     /** 画质档：high = 全分辨率 AO 高采样 + 8 样本确定性 TAA + 接触阴影；balanced = 半分辨率 AO + 4 样本；low = 关闭 AO/接触阴影 */
     setAOQuality(tier) {

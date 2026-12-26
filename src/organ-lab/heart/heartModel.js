@@ -81,19 +81,21 @@ function tissueNormalTex() {
 // ---------- 材质 ----------
 function makeMaterial(style, kind, normalTex) {
   const isA = style === 'A';
-  const organicKind = kind === 'muscle' ? 'tissue' : kind;
+  const organicKind = kind === 'muscle' ? 'myocardium' : kind;
   if (isA) {
-    return enhanceOrganicMat(new THREE.MeshPhysicalMaterial({
+    const m = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       vertexColors: true,
-      roughness: kind === 'fat' ? 0.9 : kind === 'vessel' ? 0.7 : 0.86,
+      roughness: kind === 'fat' ? 0.72 : kind === 'vessel' ? 0.54 : 0.62,
       metalness: 0,
-      clearcoat: kind === 'vessel' ? 0.38 : 0.14,
-      clearcoatRoughness: kind === 'vessel' ? 0.42 : 0.62,
-      sheen: 0.85,
-      sheenRoughness: 0.72,
-      sheenColor: new THREE.Color('#ffe9d4'),
-    }), organicKind);
+      clearcoat: kind === 'vessel' ? 0.38 : kind === 'fat' ? 0.18 : 0.26,
+      clearcoatRoughness: kind === 'vessel' ? 0.36 : kind === 'fat' ? 0.54 : 0.46,
+      sheen: kind === 'vessel' ? 0.52 : kind === 'fat' ? 0.72 : 0.60,
+      sheenRoughness: 0.66,
+      sheenColor: new THREE.Color(kind === 'fat' ? '#fff0cc' : '#ffdcc8'),
+    });
+    m.name = `clay:${organicKind}`;
+    return enhanceOrganicMat(m, organicKind);
   }
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
@@ -126,6 +128,7 @@ function paintMyocardium(geo, style) {
   const pos = geo.attributes.position, nor = geo.attributes.normal;
   const n = pos.count;
   const colors = new Float32Array(n * 3);
+  const bio = new Uint8Array(n * 2);
   const col = new THREE.Color();
   const isA = style === 'A';
   for (let i = 0; i < n; i++) {
@@ -135,22 +138,30 @@ function paintMyocardium(geo, style) {
     const tApex = sstep(0.1, -1.6, y); // 心尖方向 0→1（a>b 的 smoothstep 变体）
     col.copy(cV).lerp(cVA, tApex * (isA ? 0.45 : 0.55)).lerp(cA, wA);
 
-    // 褶皱 / 沟槽遮蔽：沿法线往外采样，若仍在心肌内部说明处于凹陷处
+    // 褶皱 / 沟槽遮蔽 + SDF 局部厚度与平均曲率
     const d2 = heartMass(x + nx * 0.15, y + ny * 0.15, z + nz * 0.15);
     const occ = clamp01(-d2 / 0.15);
     const d3 = heartMass(x + nx * 0.4, y + ny * 0.4, z + nz * 0.4);
     const occ2 = clamp01(-d3 / 0.4);
-    const ao = 1 - 0.34 * occ - 0.24 * occ2;
+    const ao = clamp01(1 - 0.34 * occ - 0.24 * occ2);
 
-    // 心肌纹理色差（房室沟附近略深）
+    const dIn1 = heartMass(x - nx * 0.18, y - ny * 0.18, z - nz * 0.18);
+    const dIn2 = heartMass(x - nx * 0.48, y - ny * 0.48, z - nz * 0.48);
+    const thin = clamp01(1.0 - (0.42 * clamp01(-dIn1 / 0.18) + 0.58 * clamp01(-dIn2 / 0.48)));
+    const ch = 0.09;
+    const curv = Math.max(-1, Math.min(1, ((heartMass(x + nx * ch, y + ny * ch, z + nz * ch) + heartMass(x - nx * ch, y - ny * ch, z - nz * ch)) / ch) * 1.15));
+
+    // 心肌纹理色差（暖红饱和压深，替代线性发灰）
     const nz1 = fbm(x * 2.7 + 1.1, y * 2.7 + 4.2, z * 2.7 - 0.7);
     const baseShade = (isA ? 0.95 : 0.88) + (isA ? 0.09 : 0.24) * nz1;
-    const k = baseShade * ao;
-    colors[i * 3] = col.r * k;
-    colors[i * 3 + 1] = col.g * k;
-    colors[i * 3 + 2] = col.b * k;
+    colors[i * 3]     = clamp01(col.r * baseShade * Math.pow(ao, 0.80));
+    colors[i * 3 + 1] = clamp01(col.g * baseShade * Math.pow(ao, 1.04));
+    colors[i * 3 + 2] = clamp01(col.b * baseShade * Math.pow(ao, 1.12));
+    bio[i * 2]     = Math.round(thin * 255);
+    bio[i * 2 + 1] = Math.round((curv * 0.5 + 0.5) * 255);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('aBio', new THREE.BufferAttribute(bio, 2, true));
 }
 
 function paintSurfacePart(geo, style, baseHex, kind) {
@@ -159,6 +170,7 @@ function paintSurfacePart(geo, style, baseHex, kind) {
   const pos = geo.attributes.position, nor = geo.attributes.normal;
   const n = pos.count;
   const colors = new Float32Array(n * 3);
+  const bio = new Uint8Array(n * 2);
   const isA = style === 'A';
   for (let i = 0; i < n; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -167,7 +179,7 @@ function paintSurfacePart(geo, style, baseHex, kind) {
     const occ = clamp01(-d2 / 0.14);
     const d3 = heartMass(x + nx * 0.34, y + ny * 0.34, z + nz * 0.34);
     const occ2 = clamp01(-d3 / 0.34);
-    const ao = 1 - (kind === 'fat' ? 0.34 : 0.44) * occ - 0.24 * occ2;
+    const ao = clamp01(1 - (kind === 'fat' ? 0.34 : 0.44) * occ - 0.24 * occ2);
     let shade;
     if (kind === 'fat') {
       const nz1 = fbm(x * 5.6 + 2.3, y * 5.6 - 1.4, z * 5.6 + 0.8);
@@ -176,12 +188,14 @@ function paintSurfacePart(geo, style, baseHex, kind) {
       const nz1 = fbm(x * 3.2 + 0.4, y * 3.2 + 2.2, z * 3.2 - 1.1);
       shade = (isA ? 0.95 : 0.9) + (isA ? 0.08 : 0.16) * nz1;
     }
-    const k = ao * shade;
-    colors[i * 3] = base.r * k;
-    colors[i * 3 + 1] = base.g * k;
-    colors[i * 3 + 2] = base.b * k;
+    colors[i * 3]     = clamp01(base.r * shade * Math.pow(ao, 0.82));
+    colors[i * 3 + 1] = clamp01(base.g * shade * Math.pow(ao, 1.02));
+    colors[i * 3 + 2] = clamp01(base.b * shade * Math.pow(ao, 1.08));
+    bio[i * 2]     = Math.round((kind === 'fat' ? 0.72 : 0.62) * 255);
+    bio[i * 2 + 1] = Math.round(clamp01(0.5 + (0.22 - occ * 0.65) * 0.5) * 255);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('aBio', new THREE.BufferAttribute(bio, 2, true));
 }
 
 // ---------- 切面封口（管壁圆环 + 暗色管腔） ----------
@@ -199,9 +213,9 @@ function addCap(group, info, facing, rimMat, lumenMat) {
   group.add(rim, lumen);
 }
 
-// ---------- 脂肪条表面起伏（分叶状） ----------
+// ---------- 脂肪条表面起伏（平缓柔和分叶，消除挤压牙膏条感） ----------
 function fatBump(t, a) {
-  return 1 + 0.11 * Math.sin(a * 3 + t * 22) + 0.075 * Math.sin(a * 4 - t * 14 + 1.3) + 0.1 * Math.sin(t * 44 + 0.5) + 0.05 * Math.sin(t * 79 + a * 2);
+  return 1 + 0.055 * Math.sin(a * 3 + t * 22) + 0.04 * Math.sin(a * 4 - t * 14 + 1.3) + 0.05 * Math.sin(t * 40 + 0.5);
 }
 function vesselBump(t, a) {
   return 1 + 0.03 * Math.sin(t * 37 + a * 2.0) + 0.014 * Math.sin(t * 83 - a * 3 + 1.0);
@@ -249,7 +263,7 @@ export function buildHeart(style = 'A') {
 
   // ---- 1) 心肌（SDF 行进四面体） ----
   const t0 = performance.now();
-  const muscleGeo = marchTetrahedra(heartMass, HEART_BOUNDS.min, HEART_BOUNDS.max, 0.044);
+  const muscleGeo = marchTetrahedra(heartMass, HEART_BOUNDS.min, HEART_BOUNDS.max, 0.046);
   paintMyocardium(muscleGeo, style);
   const muscle = new THREE.Mesh(muscleGeo, mats.muscle);
   muscle.castShadow = true; muscle.receiveShadow = true;
@@ -273,12 +287,15 @@ export function buildHeart(style = 'A') {
     }
   }
 
-  // ---- 3) 心外膜脂肪（沿沟槽，控制点投影到心肌表面） ----
+  // ---- 3) 心外膜脂肪（超平宽扁分叶垫，平齐嵌于深雕沟槽，零凸棱焊缝底切） ----
   for (const key of Object.keys(GROOVE_FAT)) {
     const def = GROOVE_FAT[key];
-    const snapped = def.pts.map((p) => projectPoint(heartMass, p, 0));
     const radii = def.radii || [def.radius];
-    const sw = sweepTube(snapped, radii, { radial: 14, bump: fatBump });
+    const sw = sweepTube(def.pts, radii, {
+      radial: 16, segT: 44, bump: fatBump,
+      aspect: 3.10, sdf: heartMass, projectDense: true, alignSdf: true,
+      push: -0.015, buryStart: 0.070, buryEnd: 0.070, taperStart: 0.24, taperEnd: 0.28,
+    });
     paintSurfacePart(sw.geometry, style, pal.fat, 'fat');
     const mesh = new THREE.Mesh(sw.geometry, mats.fat);
     mesh.castShadow = true; mesh.receiveShadow = true;
@@ -286,11 +303,21 @@ export function buildHeart(style = 'A') {
     group.add(mesh);
   }
 
-  // ---- 4) 冠状动脉（亮红细管，骑在脂肪上） ----
+  // ---- 4) 冠状动脉（主干紧嵌于沟内脂肪垫；心肌分支半嵌入肌壁且自然渐细收没） ----
   for (const key of Object.keys(ARTERIES)) {
     const def = ARTERIES[key];
-    const snapped = def.pts.map((p) => projectPoint(heartMass, p, def.push ?? 0.05));
-    const sw = sweepTube(snapped, def.radii, { radial: 9, segT: Math.max(16, Math.round(def.pts.length * 10)), bump: vesselBump });
+    const isTrunk = !!def.trunk;
+    const sw = sweepTube(def.pts, def.radii, {
+      radial: isTrunk ? 12 : 10,
+      segT: Math.max(24, Math.round(def.pts.length * 10)),
+      bump: vesselBump,
+      sdf: heartMass, projectDense: true, alignSdf: true,
+      push: def.push ?? (isTrunk ? 0.012 : -0.004),
+      buryStart: isTrunk ? 0.048 : 0.018,
+      buryEnd: isTrunk ? 0.052 : 0.040,
+      taperStart: isTrunk ? 0.08 : 0.06,
+      taperEnd: isTrunk ? 0.28 : 0.50,
+    });
     paintSurfacePart(sw.geometry, style, pal.artery, 'vessel');
     const mesh = new THREE.Mesh(sw.geometry, mats.vessel);
     mesh.castShadow = true; mesh.receiveShadow = true;
@@ -298,11 +325,21 @@ export function buildHeart(style = 'A') {
     group.add(mesh);
   }
 
-  // ---- 5) 心脏静脉（蓝 / 紫蓝细管） ----
+  // ---- 5) 心脏静脉（蓝 / 紫蓝细管，紧嵌沟槽与自然收没） ----
   for (const key of Object.keys(VEINS)) {
     const def = VEINS[key];
-    const snapped = def.pts.map((p) => projectPoint(heartMass, p, def.push ?? 0.05));
-    const sw = sweepTube(snapped, def.radii, { radial: 9, segT: Math.max(16, Math.round(def.pts.length * 10)), bump: vesselBump });
+    const isTrunk = !!def.trunk;
+    const sw = sweepTube(def.pts, def.radii, {
+      radial: isTrunk ? 12 : 10,
+      segT: Math.max(24, Math.round(def.pts.length * 10)),
+      bump: vesselBump,
+      sdf: heartMass, projectDense: true, alignSdf: true,
+      push: def.push ?? (isTrunk ? 0.016 : -0.002),
+      buryStart: isTrunk ? 0.038 : 0.016,
+      buryEnd: isTrunk ? 0.044 : 0.036,
+      taperStart: isTrunk ? 0.08 : 0.06,
+      taperEnd: isTrunk ? 0.22 : 0.42,
+    });
     paintSurfacePart(sw.geometry, style, pal.vein, 'vessel');
     const mesh = new THREE.Mesh(sw.geometry, mats.vessel);
     mesh.castShadow = true; mesh.receiveShadow = true;

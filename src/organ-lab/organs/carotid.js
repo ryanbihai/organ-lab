@@ -87,7 +87,7 @@ export default {
 
     // ---- 分叉融合体（CCA 上段 + 颈动脉窦 + ICA 起始） ----
     sdfMesh(g, bifurcationSdf, [-0.24, -0.46, -0.20], [0.24, 0.86, 0.28], 0.016, COL.artery, {
-      varAmp: 0.04, varFreq: 3.0, occAmt: [0.26, 0.16], occDepth: [0.05, 0.14], name: 'carotid-bifurcation', fn: arteryFn,
+      kind: 'vessel', varAmp: 0.04, varFreq: 3.0, occAmt: [0.26, 0.16], occDepth: [0.05, 0.14], name: 'carotid-bifurcation', fn: arteryFn,
     });
 
     // ---- 颈总动脉（下端切口） ----

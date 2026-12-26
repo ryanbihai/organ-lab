@@ -34,7 +34,7 @@ body {
   padding: 2px 9px; border-radius: 99px; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
   cursor: pointer; transition: background 0.16s ease, color 0.16s ease; text-transform: none;
 }
-.lang-toggle:hover { background: #3a2a22; color: #fff8ee; border-color: #3a2a22; }
+.lang-toggle:hover, .lang-toggle.on { background: #3a2a22; color: #fff8ee; border-color: #3a2a22; }
 .brand h1 { margin: 5px 0 2px; font-size: 28px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.15; white-space: nowrap; }
 .brand h1 .en { font-size: 12.5px; font-weight: 600; letter-spacing: 0.2em; color: var(--ink-soft); margin-left: 6px; }
 .brand .desc { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); max-width: 500px; }

@@ -134,12 +134,12 @@ export default {
 
     // ---- 椎骨（椎体 + 附件） ----
     sdfMesh(g, spineBoneSdf, [-0.66, -1.06, -0.72], [0.66, 1.06, 0.50], 0.024, COL.bone, {
-      varAmp: 0.035, varFreq: 2.6, occAmt: [0.32, 0.22], occDepth: [0.10, 0.28], name: 'vertebrae', fn: boneFn,
+      kind: 'bone', varAmp: 0.035, varFreq: 2.6, occAmt: [0.32, 0.22], occDepth: [0.10, 0.28], name: 'vertebrae', fn: boneFn,
     });
 
     // ---- 椎间盘（3 枚，中间一枚带髓核开窗） ----
     sdfMesh(g, discSdf, [-0.40, -0.64, -0.28], [0.40, 0.64, 0.46], 0.016, COL.disc, {
-      varAmp: 0.04, varFreq: 3.2, occAmt: [0.30, 0.18], occDepth: [0.05, 0.14], name: 'discs', fn: discFn,
+      kind: 'membrane', varAmp: 0.04, varFreq: 3.2, occAmt: [0.30, 0.18], occDepth: [0.05, 0.14], name: 'discs', fn: discFn,
     });
 
     // ---- 髓核（中间椎间盘开窗内，金黄色圆顶） ----

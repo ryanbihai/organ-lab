@@ -50,7 +50,7 @@ export default {
 
     // ---- 胆囊囊袋 ----
     sdfMesh(g, sacSdf, [-0.68, -1.00, -0.44], [0.16, 0.44, 0.44], 0.021, COL.sac, {
-      varAmp: 0.07, varFreq: 3.4, occAmt: [0.30, 0.20], occDepth: [0.12, 0.32], name: 'gallbladder-sac',
+      kind: 'parenchyma', varAmp: 0.07, varFreq: 3.4, occAmt: [0.30, 0.20], occDepth: [0.12, 0.32], name: 'gallbladder-sac',
       fn: (c, x, y, z) => {
         // 底部 / 左侧提亮（胆囊底受光区）
         const tb = THREE.MathUtils.clamp((-0.35 - y) / 0.6, 0, 1);

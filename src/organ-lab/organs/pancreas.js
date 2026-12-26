@@ -60,7 +60,7 @@ export default {
 
     // ---- 胰腺腺体 ----
     sdfMesh(g, pancreasSdf, [-1.36, -0.76, -0.40], [1.12, 0.56, 0.40], 0.021, COL.gland, {
-      varAmp: 0.06, varFreq: 3.0, occAmt: [0.40, 0.25], occDepth: [0.07, 0.18], name: 'pancreas',
+      kind: 'fat', varAmp: 0.06, varFreq: 3.0, occAmt: [0.40, 0.25], occDepth: [0.07, 0.18], name: 'pancreas',
       fn: (c, x, y, z) => {
         const g1 = fbm(x * 3.1 + 0.4, y * 3.1 - 1.1, z * 3.1 + 2.2);
         const g2 = fbm(x * 6.6 + 1.8, y * 6.6 + 0.3, z * 6.6 - 1.4);

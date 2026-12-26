@@ -1,13 +1,10 @@
-// 预烘焙器官几何：在 Node 中构建全部器官（除含 Canvas 虹膜贴图的 eye 外），把「合并 + 索引化 + 量化」后的
-// 几何写入 public/organ-lab/prebaked/organs.bin + index.json。
-// 页面优先加载预烘焙数据（首屏/切换器官仅 fetch + 解析，无需现场跑 SDF），失败时自动回退 Worker / 主线程构建。
-// 修改任何器官模型后请重新运行： npm run prebake   （= node scripts/prebake_organs.mjs）
+// 预烘焙器官几何（v2：按器官拆分独立 .bin + 16-bit 高精度法线消除高光断层 + SDF 厚度/曲率 aBio）
+// 修改任何器官模型后请重新运行： npm run prebake
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 
-// ---- 只为模块求值兜底的最小 document（eye 模块顶层不调用 canvas；这里仍提供以防万一） ----
 const noop = () => {};
 const fakeCtx = new Proxy({}, {
   get: (t, k) => {
@@ -24,7 +21,8 @@ if (typeof globalThis.document === 'undefined') {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'public', 'organ-lab', 'prebaked');
-const SKIP = new Set(['eye']); // 虹膜为 Canvas 贴图材质，保持运行时主线程构建
+const CHUNKS_DIR = path.join(OUT_DIR, 'organs');
+const SKIP = new Set(['eye']);
 
 const { ORGANS } = await import('../src/organ-lab/organs/index.js');
 const { materialDescriptor } = await import('../src/organ-lab/lib/geometryIO.js');
@@ -32,13 +30,13 @@ const { materialDescriptor } = await import('../src/organ-lab/lib/geometryIO.js'
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const align4 = (n) => (n + 3) & ~3;
 
-// 取几何的 position / normal / color（统一转成 Float32 拷贝），并烘焙矩阵
 function extractArrays(geo, mat, out) {
-  const pos = geo.attributes.position, nor = geo.attributes.normal, col = geo.attributes.color;
+  const pos = geo.attributes.position, nor = geo.attributes.normal, col = geo.attributes.color, bio = geo.attributes.aBio;
   const n = pos.count;
   const nm = new THREE.Matrix3().getNormalMatrix(mat);
   const p = new THREE.Vector3(), nn = new THREE.Vector3();
   const posOut = new Float32Array(n * 3), norOut = new Float32Array(n * 3), colOut = new Float32Array(n * 3);
+  const bioOut = new Uint8Array(n * 2);
   const pe = pos.itemSize || 3, ne = nor ? (nor.itemSize || 3) : 3, ce = col ? (col.itemSize || 3) : 3;
   const pa = pos.array, na = nor ? nor.array : null, ca = col ? col.array : null;
   const identity = mat.equals(new THREE.Matrix4());
@@ -59,7 +57,13 @@ function extractArrays(geo, mat, out) {
       colOut[i * 3] = colOut[i * 3 + 1] = colOut[i * 3 + 2] = 1;
     }
   }
-  out.pos = posOut; out.nor = norOut; out.col = colOut; out.count = n;
+  if (bio && bio.itemSize === 2) {
+    if (bio.array instanceof Uint8Array) bioOut.set(bio.array.subarray(0, n * 2));
+    else for (let i = 0; i < n * 2; i++) bioOut[i] = Math.max(0, Math.min(255, Math.round(bio.array[i] * 255)));
+  } else {
+    for (let i = 0; i < n; i++) { bioOut[i * 2] = 112; bioOut[i * 2 + 1] = 128; }
+  }
+  out.pos = posOut; out.nor = norOut; out.col = colOut; out.bio = bioOut; out.count = n;
   if (geo.index) {
     const src = geo.index.array;
     const idx = new Uint32Array(src.length);
@@ -73,7 +77,6 @@ function extractArrays(geo, mat, out) {
   return out;
 }
 
-// 按材质合并且保留索引
 function mergeIndexedByMaterial(root) {
   root.updateMatrixWorld(true);
   const invRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -98,14 +101,14 @@ function mergeIndexedByMaterial(root) {
       return arr;
     });
     const pos = new Float32Array(totalV * 3), nor = new Float32Array(totalV * 3), col = new Float32Array(totalV * 3);
+    const bio = new Uint8Array(totalV * 2);
     const idx = totalV <= 65535 ? new Uint16Array(totalI) : new Uint32Array(totalI);
     let vo = 0, io = 0;
     for (const arr of parts) {
-      pos.set(arr.pos, vo * 3); nor.set(arr.nor, vo * 3); col.set(arr.col, vo * 3);
+      pos.set(arr.pos, vo * 3); nor.set(arr.nor, vo * 3); col.set(arr.col, vo * 3); bio.set(arr.bio, vo * 2);
       for (let i = 0; i < arr.idx.length; i++) idx[io + i] = arr.idx[i] + vo;
       vo += arr.count; io += arr.idx.length;
     }
-    // 包围盒 / 包围球（写入清单，运行时免算）
     let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
     for (let i = 0; i < pos.length; i += 3) {
       const x = pos[i], y = pos[i + 1], z = pos[i + 2];
@@ -123,7 +126,7 @@ function mergeIndexedByMaterial(root) {
     meshes.push({
       name: b.parts[0].name, cast: b.cast, receive: b.receive,
       mat: materialDescriptor(b.mat),
-      pos, nor, col, idx, indexType: idx instanceof Uint16Array ? 'u16' : 'u32',
+      pos, nor, col, bio, idx, indexType: idx instanceof Uint16Array ? 'u16' : 'u32',
       bbox: [minX, minY, minZ, maxX, maxY, maxZ], sphere: [cx, cy, cz, Math.sqrt(r2)],
       tris: totalI / 3,
     });
@@ -135,70 +138,82 @@ function mergeIndexedByMaterial(root) {
   };
 }
 
+fs.mkdirSync(CHUNKS_DIR, { recursive: true });
 const tAll = performance.now();
-const chunks = [];
-let offset = 0;
 const organsManifest = {};
+let grandBytes = 0;
+
 for (const meta of ORGANS) {
   if (SKIP.has(meta.id)) continue;
   const t0 = performance.now();
   const group = meta.build();
   const buildMs = performance.now() - t0;
   const baked = mergeIndexedByMaterial(group);
+  const chunks = [];
   const meshesManifest = [];
-  let tris = 0, bytes = 0;
+  let offset = 0, tris = 0;
+
   for (const m of baked.meshes) {
     const vcount = m.pos.length / 3;
     const icount = m.idx.length;
     const posBytes = vcount * 3 * 4;
-    const norBytes = vcount * 3; // Int8 ×3
-    const colBytes = vcount * 3; // Uint8 ×3
+    const norBytes = vcount * 3 * 2; // Int16 ×3（高精度消除曲率高光断层）
+    const colBytes = vcount * 3;     // Uint8 ×3
+    const bioBytes = vcount * 2;     // Uint8 ×2（thickness + curvature）
     const idxBytes = icount * (m.indexType === 'u16' ? 2 : 4);
-    const oPos = align4(offset);
-    offset = oPos + posBytes;
+
+    const oPos = align4(offset); offset = oPos + posBytes;
     const oNor = align4(offset); offset = oNor + norBytes;
     const oCol = align4(offset); offset = oCol + colBytes;
-    const oIdx = oCol + colBytes; // 已对齐（colBytes 可能非 4 对齐 → 对齐到 2/4）
-    const oIdxAl = m.indexType === 'u16' ? (oIdx + 1) & ~1 : align4(oIdx);
-    offset = oIdxAl + idxBytes;
+    const oBio = align4(offset); offset = oBio + bioBytes;
+    const oIdx = m.indexType === 'u16' ? ((offset + 1) & ~1) : align4(offset);
+    offset = oIdx + idxBytes;
+
     chunks.push({ off: oPos, buf: Buffer.from(m.pos.buffer) });
-    // normals: Float32 → Int8 量化
-    const ni = new Int8Array(vcount * 3);
-    for (let i = 0; i < vcount * 3; i++) ni[i] = Math.max(-127, Math.min(127, Math.round(m.nor[i] * 127)));
-    chunks.push({ off: oNor, buf: Buffer.from(ni.buffer) });
-    // colors: Float32 → Uint8 量化
+    const n16 = new Int16Array(vcount * 3);
+    for (let i = 0; i < vcount * 3; i++) n16[i] = Math.max(-32767, Math.min(32767, Math.round(m.nor[i] * 32767)));
+    chunks.push({ off: oNor, buf: Buffer.from(n16.buffer) });
     const cu = new Uint8Array(vcount * 3);
     for (let i = 0; i < vcount * 3; i++) cu[i] = Math.max(0, Math.min(255, Math.round(m.col[i] * 255)));
     chunks.push({ off: oCol, buf: Buffer.from(cu.buffer) });
-    chunks.push({ off: oIdxAl, buf: Buffer.from(m.idx.buffer) });
+    chunks.push({ off: oBio, buf: Buffer.from(m.bio.buffer) });
+    chunks.push({ off: oIdx, buf: Buffer.from(m.idx.buffer) });
+
     meshesManifest.push({
       name: m.name, cast: m.cast, receive: m.receive, mat: m.mat,
-      vcount, icount, indexType: m.indexType,
-      pos: oPos, nor: oNor, col: oCol, idx: oIdxAl,
+      vcount, icount, indexType: m.indexType, norType: 'i16',
+      pos: oPos, nor: oNor, col: oCol, bio: oBio, idx: oIdx,
       bbox: m.bbox.map((v) => +v.toFixed(4)), sphere: m.sphere.map((v) => +v.toFixed(4)),
     });
     tris += m.tris;
-    bytes += posBytes + norBytes + colBytes + idxBytes;
   }
+
+  const totalBytes = align4(offset);
+  const bin = Buffer.alloc(totalBytes);
+  for (const c of chunks) c.buf.copy(bin, c.off);
+  const relFile = `organs/${meta.id}.bin`;
+  fs.writeFileSync(path.join(OUT_DIR, relFile), bin);
+  grandBytes += totalBytes;
+
   organsManifest[meta.id] = {
-    tris: Math.round(tris), buildMs: Math.round(buildMs), offset: 0, byteLength: bytes,
+    file: relFile,
+    tris: Math.round(tris), buildMs: Math.round(buildMs), byteLength: totalBytes,
     root: { pos: baked.root.pos, quat: baked.root.quat, scale: baked.root.scale },
     name: baked.name, meshes: meshesManifest,
   };
-  console.log(meta.id.padEnd(12), 'build=' + Math.round(buildMs).toString().padStart(5) + 'ms', 'tris=' + Math.round(tris).toString().padStart(7), 'bytes=' + (bytes / 1048576).toFixed(2) + 'MB', 'meshes=' + meshesManifest.length);
+  console.log(meta.id.padEnd(12), 'build=' + Math.round(buildMs).toString().padStart(5) + 'ms', 'tris=' + Math.round(tris).toString().padStart(7), 'chunk=' + (totalBytes / 1048576).toFixed(2) + 'MB', 'meshes=' + meshesManifest.length);
 }
-const totalBytes = align4(offset);
-const bin = Buffer.alloc(totalBytes);
-for (const c of chunks) c.buf.copy(bin, c.off);
-fs.mkdirSync(OUT_DIR, { recursive: true });
-fs.writeFileSync(path.join(OUT_DIR, 'organs.bin'), bin);
+
+// 清理旧版单体 organs.bin（已拆分为按器官按需加载分块）
+const legacyBin = path.join(OUT_DIR, 'organs.bin');
+if (fs.existsSync(legacyBin)) fs.unlinkSync(legacyBin);
+
 const manifest = {
-  version: 1,
+  version: 2,
   generated: new Date().toISOString(),
-  bin: 'organs.bin',
-  bytes: totalBytes,
+  bytes: grandBytes,
   tris: Object.values(organsManifest).reduce((s, o) => s + o.tris, 0),
   organs: organsManifest,
 };
 fs.writeFileSync(path.join(OUT_DIR, 'index.json'), JSON.stringify(manifest));
-console.log(`\nTOTAL ${Object.keys(organsManifest).length} organs, ${manifest.tris} tris, ${(totalBytes / 1048576).toFixed(2)} MB, bake ${((performance.now() - tAll) / 1000).toFixed(1)} s → ${path.relative(ROOT, OUT_DIR)}`);
+console.log(`\nTOTAL ${Object.keys(organsManifest).length} organs, ${manifest.tris} tris, ${(grandBytes / 1048576).toFixed(2)} MB (split chunks, Int16 normals + aBio), bake ${((performance.now() - tAll) / 1000).toFixed(1)} s → ${path.relative(ROOT, OUT_DIR)}`);

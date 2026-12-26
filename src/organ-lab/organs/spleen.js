@@ -63,7 +63,7 @@ export default {
 
     // ---- 脾脏本体 ----
     sdfMesh(g, spleenSdf, [-0.86, -0.66, -0.44], [0.72, 0.62, 0.46], 0.020, COL.body, {
-      varAmp: 0.06, varFreq: 3.0, occAmt: [0.32, 0.20], occDepth: [0.08, 0.20], name: 'spleen',
+      kind: 'parenchyma', varAmp: 0.06, varFreq: 3.0, occAmt: [0.32, 0.20], occDepth: [0.08, 0.20], name: 'spleen',
       fn: (c, x, y, z) => {
         const g1 = fbm(x * 3.0 + 1.2, y * 3.0 - 0.6, z * 3.0 + 2.0);
         // 膈面（+Z 前方）受光提亮

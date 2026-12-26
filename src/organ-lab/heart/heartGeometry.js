@@ -177,7 +177,7 @@ export function sampleRadii(r, t) {
 }
 
 /**
- * 曲线扫掠管（变半径，可带表面起伏）
+ * 曲线扫掠管（支持变半径、表面起伏、SDF 逐环贴附、SDF 法线对齐扁带截面 aspect、首尾平滑潜入/渐细）
  * @returns {{geometry, start, end, length}}
  */
 export function sweepTube(controlPts, radii, opts = {}) {
@@ -188,26 +188,86 @@ export function sweepTube(controlPts, radii, opts = {}) {
   const radial = opts.radial ?? 12;
   const frames = curve.computeFrenetFrames(segT, false);
   const bump = opts.bump || null;
+  const aspect = Math.max(0.25, opts.aspect ?? 1.0); // >1 表示沿贴面横向更宽、法线方向更扁（韧带/脂肪带）
+  const sdf = opts.sdf || null;
+  const projectDense = !!(sdf && opts.projectDense);
+  const alignSdf = !!(sdf && (opts.alignSdf || aspect !== 1.0));
+  const pushBase = opts.push ?? 0;
+  const buryStart = opts.buryStart ?? 0;
+  const buryEnd = opts.buryEnd ?? 0;
+  const taperStart = opts.taperStart ?? 0; // 0..0.45 起端渐细区间
+  const taperEnd = opts.taperEnd ?? 0;     // 0..0.45 末端渐细区间
+
+  // 逐环采样中心点（若启用 projectDense，每环直接投影至 SDF 曲面并平滑叠加首尾潜入，彻底杜绝弦跨/悬空）
+  const centers = new Array(segT + 1);
+  const sNorms = alignSdf ? new Array(segT + 1) : null;
+  for (let i = 0; i <= segT; i++) {
+    const t = i / segT;
+    const p = curve.getPointAt(t);
+    let x = p.x, y = p.y, z = p.z;
+    if (projectDense) {
+      let dive = 0;
+      if (buryStart > 0 && t < 0.22) { const u = 1 - t / 0.22; dive += buryStart * u * u; }
+      if (buryEnd > 0 && t > 0.72) { const u = (t - 0.72) / 0.28; dive += buryEnd * u * u; }
+      const proj = projectPoint(sdf, [x, y, z], pushBase - dive, 9);
+      x = proj[0]; y = proj[1]; z = proj[2];
+    }
+    centers[i] = new THREE.Vector3(x, y, z);
+    if (alignSdf) {
+      const g = sdfGrad(sdf, x, y, z, 0.01);
+      sNorms[i] = new THREE.Vector3(g[0], g[1], g[2]).normalize();
+    }
+  }
 
   const positions = new Float32Array((segT + 1) * radial * 3);
   const normals = new Float32Array((segT + 1) * radial * 3);
   const uvs = new Float32Array((segT + 1) * radial * 2);
   const indices = [];
 
-  const c = new THREE.Vector3();
+  const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
+  const invAspect = 1.0 / aspect;
   let ptr = 0, uptr = 0;
   for (let i = 0; i <= segT; i++) {
     const t = i / segT;
-    curve.getPointAt(t, c);
-    const N = frames.normals[i], B = frames.binormals[i];
-    const r0 = sampleRadii(radii, t);
+    const c = centers[i];
+    if (alignSdf) {
+      // 由局部中心线切向与宿主 SDF 法线构造稳定无翻转的贴面标架（N 朝外、B 沿贴面横展）
+      if (i === 0) T.subVectors(centers[1], centers[0]);
+      else if (i === segT) T.subVectors(centers[segT], centers[segT - 1]);
+      else T.subVectors(centers[i + 1], centers[i - 1]);
+      if (T.lengthSq() < 1e-10) T.copy(frames.tangents[i]); else T.normalize();
+      B.crossVectors(T, sNorms[i]);
+      if (B.lengthSq() < 1e-8) B.copy(frames.binormals[i]); else B.normalize();
+      N.crossVectors(B, T).normalize();
+    } else {
+      N.copy(frames.normals[i]);
+      B.copy(frames.binormals[i]);
+    }
+    let r0 = sampleRadii(radii, t);
+    if (taperStart > 0 && t < taperStart) {
+      const u = t / taperStart;
+      r0 *= 0.22 + 0.78 * (u * u * (3 - 2 * u));
+    }
+    if (taperEnd > 0 && t > 1 - taperEnd) {
+      const u = (1 - t) / taperEnd;
+      r0 *= 0.16 + 0.84 * (u * u * (3 - 2 * u));
+    }
     for (let j = 0; j < radial; j++) {
       const a = (j / radial) * Math.PI * 2;
       const ca = Math.cos(a), sa = Math.sin(a);
-      const dx = N.x * ca + B.x * sa, dy = N.y * ca + B.y * sa, dz = N.z * ca + B.z * sa;
-      const r = r0 * (bump ? bump(t, a) : 1);
-      positions[ptr] = c.x + dx * r; positions[ptr + 1] = c.y + dy * r; positions[ptr + 2] = c.z + dz * r;
-      normals[ptr] = dx; normals[ptr + 1] = dy; normals[ptr + 2] = dz;
+      const bm = bump ? bump(t, a) : 1;
+      const rN = r0 * invAspect * bm;
+      const rB = r0 * bm;
+      const ox = N.x * ca * rN + B.x * sa * rB;
+      const oy = N.y * ca * rN + B.y * sa * rB;
+      const oz = N.z * ca * rN + B.z * sa * rB;
+      positions[ptr] = c.x + ox; positions[ptr + 1] = c.y + oy; positions[ptr + 2] = c.z + oz;
+      // 椭圆法线修正：沿短轴分量乘 aspect
+      let nx = N.x * ca * aspect + B.x * sa;
+      let ny = N.y * ca * aspect + B.y * sa;
+      let nz = N.z * ca * aspect + B.z * sa;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      normals[ptr] = nx / nl; normals[ptr + 1] = ny / nl; normals[ptr + 2] = nz / nl;
       ptr += 3;
       uvs[uptr] = t * len * 1.15; uvs[uptr + 1] = (j / radial) * radial;
       uptr += 2;
@@ -228,11 +288,15 @@ export function sweepTube(controlPts, radii, opts = {}) {
   geo.setIndex(indices);
   geo.computeBoundingSphere();
 
+  const tan0 = new THREE.Vector3().subVectors(centers[1], centers[0]).normalize();
+  const tan1 = new THREE.Vector3().subVectors(centers[segT], centers[segT - 1]).normalize();
   const start = {
-    pos: curve.getPointAt(0), tangent: frames.tangents[0].clone(), radius: sampleRadii(radii, 0) * (bump ? bump(0, 0) : 1),
+    pos: centers[0].clone(), tangent: tan0.lengthSq() > 0.5 ? tan0 : frames.tangents[0].clone(),
+    radius: sampleRadii(radii, 0) * (bump ? bump(0, 0) : 1),
   };
   const end = {
-    pos: curve.getPointAt(1), tangent: frames.tangents[segT].clone(), radius: sampleRadii(radii, 1) * (bump ? bump(1, 0) : 1),
+    pos: centers[segT].clone(), tangent: tan1.lengthSq() > 0.5 ? tan1 : frames.tangents[segT].clone(),
+    radius: sampleRadii(radii, 1) * (bump ? bump(1, 0) : 1),
   };
   return { geometry: geo, start, end, length: len };
 }

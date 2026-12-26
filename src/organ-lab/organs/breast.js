@@ -249,7 +249,7 @@ export default {
 
     // ---- 脂肪床（连续环形床 + 花椰菜起伏） ----
     sdfMesh(dish, fatSdf, [-0.82, -0.82, -0.16], [0.82, 0.82, 0.02], 0.031, COL.fat0, {
-      varAmp: 0.05, varFreq: 3.2, occAmt: [0.40, 0.26], occDepth: [0.04, 0.12], name: 'fat-bed',
+      kind: 'fat', varAmp: 0.05, varFreq: 3.2, occAmt: [0.40, 0.26], occDepth: [0.04, 0.12], name: 'fat-bed',
       fn: (c, x, y, z) => {
         const r = Math.hypot(x, y);
         const b1 = fbm(x * 5.2 + 1.3, y * 5.2 - 0.7, 3.1);

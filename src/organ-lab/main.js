@@ -11,7 +11,9 @@ import { LoadFX, beatWave, frac } from './effects.js';
 import { PORTRAIT_VIEWS, resolvePortraitDef, fitPortraitPose, offsetDir } from './portrait.js';
 import { AnchorLayer } from './overlay.js';
 import { makeStudioEnv } from './lib/studioEnv.js';
-import { ensureGroupUVs } from './lib/organMaterial.js';
+import {
+  ensureGroupUVs, setOrganicStyle, getOrganicStyle, setOrganicDebugMode, getOrganicDebugMode, setOrganicLightDirs,
+} from './lib/organMaterial.js';
 
 const Q = new URLSearchParams(location.search);
 const TAU = Math.PI * 2;
@@ -98,21 +100,25 @@ const hemi = new THREE.HemisphereLight('#fff8ee', '#f0c9a8', 0.82);
 scene.add(hemi);
 const rim = new THREE.DirectionalLight('#ffd4bc', 1.55);
 scene.add(rim);
-const fill = new THREE.DirectionalLight('#fff2e4', 0.42);
+const fill = new THREE.DirectionalLight('#d4e6ff', 0.62);
 scene.add(fill);
+const backFill = new THREE.DirectionalLight('#eaf2ff', 1.72);
+scene.add(backFill);
 
 const LIGHT_GALLERY = {
-  key: { c: '#fff1dd', i: 2.5, p: [-3.8, 6.2, 7.0] },
-  hemi: { sky: '#fff8ee', ground: '#f0c9a8', i: 0.76 },
-  rim: { c: '#ffd4bc', i: 1.32, p: [5.2, 3.4, -5.6] },
-  fill: { c: '#fff2e4', i: 0.38, p: [4.6, -1.5, 5.0] },
-  ao: 1.9, bloom: 0.46, shadowSpan: 6.2, shadowFar: 32,
+  // 冷暖均衡四点影棚布光：暖白主光 + 淡冷天青侧补 + 柔和暖桃轮廓 + 均衡冷白背侧光（确保背面清晰立体不发焦红）
+  key: { c: '#fff6ea', i: 2.55, p: [-3.8, 6.0, 6.8] },
+  hemi: { sky: '#f4f8ff', ground: '#dccbc0', i: 0.80 },
+  rim: { c: '#ffe4d2', i: 1.05, p: [5.2, 3.8, -5.0] },
+  fill: { c: '#d4e6ff', i: 0.65, p: [5.0, -0.8, 4.6] },
+  backFill: { c: '#eaf2ff', i: 1.72, p: [-3.2, 4.4, -6.6] },
+  ao: 1.55, bloom: 0.38, shadowSpan: 6.2, shadowFar: 32,
 };
 
 // ---------- 画廊地面柔和投影 ----------
 const shadowPlane = new THREE.Mesh(
   new THREE.PlaneGeometry(24, 16),
-  new THREE.ShadowMaterial({ opacity: 0.1, color: 0x53372a }),
+  new THREE.ShadowMaterial({ opacity: 0.075, color: 0x5c382e }),
 );
 shadowPlane.rotation.x = -Math.PI / 2;
 shadowPlane.position.y = -2.07;
@@ -135,7 +141,7 @@ function makeBlobTex() {
 }
 const blob = new THREE.Mesh(
   new THREE.PlaneGeometry(5.6, 3.8),
-  new THREE.MeshBasicMaterial({ map: makeBlobTex(), transparent: true, depthWrite: false, opacity: 0.3 }),
+  new THREE.MeshBasicMaterial({ map: makeBlobTex(), transparent: true, depthWrite: false, opacity: 0.22 }),
 );
 blob.rotation.x = -Math.PI / 2;
 blob.position.set(0.05, -2.06, -0.1);
@@ -266,6 +272,7 @@ const overlay = new AnchorLayer(app);
 const ui = {
   brandTitle: document.getElementById('brandTitle'),
   langToggle: document.getElementById('langToggle'),
+  styleToggle: document.getElementById('styleToggle'),
   metaStyle: document.getElementById('metaStyle'),
   metaTech: document.getElementById('metaTech'),
   organNo: document.getElementById('organNo'),
@@ -441,6 +448,8 @@ function applyGalleryScene() {
   hemi.color.set(L.hemi.sky); hemi.groundColor.set(L.hemi.ground); hemi.intensity = L.hemi.i;
   rim.color.set(L.rim.c); rim.intensity = L.rim.i; rim.position.set(...L.rim.p);
   fill.color.set(L.fill.c); fill.intensity = L.fill.i; fill.position.set(...L.fill.p);
+  backFill.color.set(L.backFill.c); backFill.intensity = L.backFill.i; backFill.position.set(...L.backFill.p);
+  setOrganicLightDirs(key.position, rim.position);
   post.ao.configuration.intensity = L.ao;
   post.setBloom(L.bloom);
   const s = L.shadowSpan;
@@ -864,10 +873,53 @@ function pause() {
   return state();
 }
 
+function setStyle(s) {
+  const next = s === 'clinical' ? 'clinical' : 'vinyl';
+  setOrganicStyle(next);
+  if (ui.styleToggle) {
+    ui.styleToggle.textContent = next === 'clinical' ? (lang === 'zh' ? '临床 PBR' : 'Clinical') : (lang === 'zh' ? '软胶风' : 'Vinyl');
+    ui.styleToggle.classList.toggle('on', next === 'clinical');
+  }
+  if (ui.metaStyle) {
+    ui.metaStyle.textContent = next === 'clinical'
+      ? (lang === 'zh' ? '风格 B · 医学影棚湿润 PBR · 物理光感次表面散射' : 'Style B · Clinical Studio Wet PBR · Light-aware SSS')
+      : UI_COPY[lang].metaStyle;
+  }
+  post.resetTAA();
+  if (seekMode) renderOnce(0, true);
+  return next;
+}
+
+function setDebugMode(mode) {
+  const next = mode === 'clay' ? 'clay' : 'off';
+  setOrganicDebugMode(next);
+  const isClay = next === 'clay';
+  post.setClayMode(isClay);
+  if (isClay) {
+    // 纯中性影棚雕塑光，杜绝暖黄/暖红染色污染 Clay 素模
+    key.color.set('#ffffff');
+    hemi.color.set('#f6f8fa'); hemi.groundColor.set('#c8c8c8');
+    rim.color.set('#f2f4f8');
+    fill.color.set('#e8edf5');
+    backFill.color.set('#f0f3f7');
+  } else {
+    const L = LIGHT_GALLERY;
+    key.color.set(L.key.c);
+    hemi.color.set(L.hemi.sky); hemi.groundColor.set(L.hemi.ground);
+    rim.color.set(L.rim.c);
+    fill.color.set(L.fill.c);
+    backFill.color.set(L.backFill.c);
+  }
+  post.resetTAA();
+  if (seekMode) renderOnce(0, true);
+  return next;
+}
+
 function state() {
   return {
     organ: curOrganId,
     view: galleryView, portrait, bg: bgMode, quality, gender, lang,
+    style: getOrganicStyle(), debug: getOrganicDebugMode(),
     load: +load.toFixed(3),
     activeEffects: fx ? fx.activeNames() : [],
     anchors: cache.get(curOrganId)?.anchors ? cache.get(curOrganId).anchors.length : 0,
@@ -893,7 +945,8 @@ function buildUI() {
     galleryView = b.dataset.view;
     applyView();
   }));
-  if (ui.langToggle) ui.langToggle.addEventListener('click', () => applyLang(lang === 'en' ? 'zh' : 'en'));
+  if (ui.langToggle) ui.langToggle.addEventListener('click', () => { applyLang(lang === 'en' ? 'zh' : 'en'); setStyle(getOrganicStyle()); });
+  if (ui.styleToggle) ui.styleToggle.addEventListener('click', () => setStyle(getOrganicStyle() === 'clinical' ? 'vinyl' : 'clinical'));
   controls.addEventListener('start', () => { lastInteract = t; controls.autoRotate = false; });
   canvas.addEventListener('dblclick', () => { galleryView = 'front'; applyView(); });
   window.addEventListener('keydown', (e) => {
@@ -1021,8 +1074,10 @@ const api = {
   onFrame,
   // 运镜
   setShot,
-  // 质量 / 背景
+  // 质量 / 风格 / 背景
   setQuality,
+  setStyle,
+  setDebugMode,
   setBackground(mode2) {
     const b = String(mode2 || 'default').toLowerCase();
     if (b === 'transparent') return false; // 透明底需在加载时以 ?bg=transparent 开启（renderer alpha）
@@ -1062,6 +1117,8 @@ async function init() {
   if (qg === 'male' || qg === 'female') setGender(qg);
   setQuality(Q.get('quality') || detectQualityTier());
   if (Q.get('anchors') === '1') overlay.setShowDots(true);
+  if (Q.get('style') === 'clinical') setStyle('clinical'); else setStyle('vinyl');
+  if (Q.get('debug') === 'clay') setDebugMode('clay');
   const ql = Q.get('labels');
   if (ql === '1') overlay.setLabels(true);
   else if (ql) overlay.setLabels(ql.split(',').map((s) => s.trim()).filter(Boolean));
