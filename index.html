@@ -35,6 +35,13 @@
         <button data-view="close">特写</button>
       </nav>
 
+      <div class="state-bar" id="stateBar" hidden>
+        <span class="state-label" id="stateLabel">—</span>
+        <input id="stateRange" type="range" min="0" max="1" step="0.01" value="0" aria-label="Physiology load" />
+        <span class="state-val" id="stateVal">0%</span>
+        <button id="stateLink" class="state-link" type="button" hidden>⇄</button>
+      </div>
+
       <div class="hint" id="hint"></div>
       <div id="loader"><div class="ring"></div><p id="loaderText">正在生成模型…</p></div>
     </div>

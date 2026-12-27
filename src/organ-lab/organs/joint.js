@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {
   smin, smax, sdSphere, sdEllipsoid, sdRoundCone, fbm, sdfMesh, addSweep, addSphere, sstep,
 } from '../lib/organKit.js';
-import { enhanceOrganicMat } from '../lib/organMaterial.js';
+import { enhanceOrganicMat, getOrganicDebugMode } from '../lib/organMaterial.js';
 
 const COL = {
   bone: '#f2e8d3', boneHi: '#f8f1e2', epi: '#eccfa2', fibula: '#f4ebd8', fibulaHi: '#fbf5e8',
@@ -176,61 +176,143 @@ export default {
 
     return g;
   },
-  // P1 生理叠加层：高尿酸/痛风（内外侧半月板间隙析出半透明尿酸钠针状结晶簇）
+  // P1 生理叠加层：高尿酸 / 痛风（放射状尿酸钠单晶星芒簇 + 柔和温润滑膜暖晕，绝非模糊牙签）
   initStateRig(group) {
     const rig = new THREE.Group();
     rig.name = 'gout-crystals';
     rig.visible = false;
-    const count = 30;
-    const geo = new THREE.ConeGeometry(0.020, 0.21, 6);
-    geo.translate(0, 0.10, 0);
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: '#fae4a8', roughness: 0.26, clearcoat: 0.68, clearcoatRoughness: 0.20,
-      transparent: true, opacity: 0.92,
-    });
-    enhanceOrganicMat(mat, 'gloss');
-    const crystals = new THREE.InstancedMesh(geo, mat, count);
-    crystals.name = 'urate-needles';
-    const specs = [];
-    const centers = [[-0.31, -0.35, 0.25], [0.29, -0.35, 0.25], [-0.02, -0.36, 0.27]];
-    const h = (n) => { const s = Math.sin(n * 91.7 + 13.3) * 43758.5453; return s - Math.floor(s); };
-    for (let i = 0; i < count; i++) {
-      const c = centers[i % centers.length];
-      const f1 = h(i + 2.1), f2 = h(i * 3.1 + 7.4), f3 = h(i * 5.7 + 19.2);
-      specs.push({
-        x: c[0] + (f1 - 0.5) * 0.12,
-        y: c[1] + (f2 - 0.5) * 0.06,
-        z: c[2] + (f3 - 0.5) * 0.04,
-        rx: 0.35 + (f2 - 0.5) * 1.1,
-        ry: (f1 - 0.5) * 1.4,
-        rz: ((i % 5) - 2) * 0.55,
-        len: 0.60 + 0.72 * f3,
+
+    // 5 处真实前侧关节沉积锚点：内/外侧半月板前缘（主簇）+ 前角 + 内侧软骨缘
+    const rosettes = [
+      { c: [-0.315, -0.365, 0.215], n: 20, scale: 1.05, order: 0.05 }, // 内侧半月板主簇
+      { c: [0.305, -0.365, 0.215], n: 18, scale: 0.98, order: 0.18 },  // 外侧半月板主簇
+      { c: [-0.155, -0.382, 0.238], n: 12, scale: 0.74, order: 0.34 }, // 内侧前角副簇
+      { c: [0.145, -0.382, 0.238], n: 12, scale: 0.72, order: 0.48 },  // 外侧前角副簇
+      { c: [-0.255, -0.175, 0.268], n: 14, scale: 0.78, order: 0.62 }, // 内侧股骨髁软骨缘
+    ];
+
+    // 1) 柔和径向羽化滑膜暖晕 Sprite（彻底消除硬边桃色圆泡，仅作温和非恐吓衬底）
+    const glowCanvas = document.createElement('canvas');
+    glowCanvas.width = glowCanvas.height = 128;
+    const gg = glowCanvas.getContext('2d');
+    const grad = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0.0, 'rgba(242, 168, 102, 0.65)');
+    grad.addColorStop(0.42, 'rgba(240, 152, 92, 0.24)');
+    grad.addColorStop(1.0, 'rgba(240, 148, 86, 0.0)');
+    gg.fillStyle = grad;
+    gg.fillRect(0, 0, 128, 128);
+    const glowTex = new THREE.CanvasTexture(glowCanvas);
+    glowTex.colorSpace = THREE.SRGBColorSpace;
+    const haloSprites = rosettes.map((ro) => {
+      const spMat = new THREE.SpriteMaterial({
+        map: glowTex, transparent: true, opacity: 0.4, depthWrite: false,
       });
+      const sp = new THREE.Sprite(spMat);
+      sp.position.set(ro.c[0], ro.c[1], ro.c[2] - 0.015);
+      sp.scale.set(0.24 * ro.scale, 0.16 * ro.scale, 1);
+      rig.add(sp);
+      return sp;
+    });
+
+    // 2) 痛风石结晶核心（多面微晶底座，坐实于半月板/软骨缘，零悬浮）
+    const coreMat = new THREE.MeshPhysicalMaterial({
+      color: '#f7e4a8', roughness: 0.32, clearcoat: 0.52, clearcoatRoughness: 0.22,
+    });
+    enhanceOrganicMat(coreMat, 'gloss');
+    const coreGeo = new THREE.IcosahedronGeometry(0.036, 1);
+    const cores = new THREE.InstancedMesh(coreGeo, coreMat, rosettes.length);
+    cores.name = 'tophus-cores';
+
+    // 3) 锐利六方棱柱针晶星芒（单根锥尖细长如针，围绕核心放射绽放）
+    const needleMat = new THREE.MeshPhysicalMaterial({
+      color: '#fff2be', emissive: '#e0aa42', emissiveIntensity: 0.16,
+      roughness: 0.16, clearcoat: 0.88, clearcoatRoughness: 0.14,
+      transparent: true, opacity: 0.96,
+    });
+    enhanceOrganicMat(needleMat, 'gloss');
+    const needleGeo = new THREE.ConeGeometry(0.0085, 1.0, 6);
+    needleGeo.translate(0, 0.5, 0);
+
+    const h = (n) => { const s = Math.sin(n * 91.7 + 13.3) * 43758.5453; return s - Math.floor(s); };
+    const upY = new THREE.Vector3(0, 1, 0);
+    const needleSpecs = [];
+    for (let r = 0; r < rosettes.length; r++) {
+      const ro = rosettes[r];
+      const basePos = new THREE.Vector3(ro.c[0], ro.c[1], ro.c[2]);
+      const outwardSign = ro.c[0] < 0 ? -0.35 : 0.35;
+      for (let k = 0; k < ro.n; k++) {
+        // 黄金角半球放射分布 + 略微偏向前外侧，确保所有视角都看到锋利剪影
+        const phi = ((k * 0.6180339) % 1) * Math.PI * 2;
+        const elev = (k / ro.n) * 0.88 + 0.08;
+        const dx = Math.cos(phi) * Math.sin(elev * Math.PI * 0.55) + outwardSign * 0.42;
+        const dy = Math.sin(phi) * Math.sin(elev * Math.PI * 0.55) * 0.72 + (h(r * 31 + k * 7) - 0.5) * 0.18;
+        const dz = Math.abs(Math.cos(elev * Math.PI * 0.42)) * 0.78 + 0.18;
+        const dir = new THREE.Vector3(dx, dy, dz).normalize();
+        const quat = new THREE.Quaternion().setFromUnitVectors(upY, dir);
+        const len = (0.095 + 0.095 * h(r * 19 + k * 11.3)) * ro.scale;
+        const width = (0.82 + 0.45 * h(r * 13 + k * 5.7)) * ro.scale;
+        needleSpecs.push({
+          pos: basePos, quat, len, width,
+          order: ro.order + (k / ro.n) * 0.25,
+        });
+      }
     }
-    rig.add(crystals);
+    const needles = new THREE.InstancedMesh(needleGeo, needleMat, needleSpecs.length);
+    needles.name = 'urate-needles';
+    needles.castShadow = true;
+    rig.add(cores, needles);
     group.add(rig);
+
     const dummy = new THREE.Object3D();
-    group.userData.stateRig = { rig, crystals, specs, dummy };
+    group.userData.stateRig = { rig, haloSprites, cores, needles, needleMat, rosettes, needleSpecs, dummy };
   },
   updateState(group, time, load = 0) {
     const sr = group.userData && group.userData.stateRig;
     if (!sr) return;
-    const { rig, crystals, specs, dummy } = sr;
+    const { rig, haloSprites, cores, needles, needleMat, rosettes, needleSpecs, dummy } = sr;
     if (load < 0.05) { rig.visible = false; return; }
     rig.visible = true;
-    const active = Math.round(specs.length * load);
-    for (let i = 0; i < specs.length; i++) {
-      const sp = specs[i];
-      if (i >= active) dummy.scale.set(0, 0, 0);
-      else {
-        const s = sp.len * (0.45 + 0.65 * load);
-        dummy.position.set(sp.x, sp.y, sp.z);
-        dummy.rotation.set(sp.rx, sp.ry, sp.rz);
-        dummy.scale.set(0.85, s, 0.85);
+    const isClay = getOrganicDebugMode() === 'clay';
+    needleMat.emissiveIntensity = isClay ? 0.0 : (0.12 + 0.24 * load);
+
+    for (let r = 0; r < rosettes.length; r++) {
+      const ro = rosettes[r];
+      const show = sstep(ro.order - 0.10, ro.order + 0.22, load);
+      const sp = haloSprites[r];
+      sp.visible = !isClay && show > 0.02;
+      if (sp.visible) {
+        sp.material.opacity = (0.28 + 0.42 * load) * show;
+        const hs = ro.scale * (0.90 + 0.45 * load) * (0.96 + 0.04 * Math.sin(time * 2.4 + r));
+        sp.scale.set(0.28 * hs, 0.20 * hs, 1);
+      }
+      if (show <= 0.02) {
+        dummy.scale.set(0, 0, 0);
+        dummy.updateMatrix();
+        cores.setMatrixAt(r, dummy.matrix);
+      } else {
+        dummy.position.set(ro.c[0], ro.c[1], ro.c[2]);
+        dummy.quaternion.identity();
+        const cs = ro.scale * (0.45 + 0.65 * show);
+        dummy.scale.set(cs * 1.15, cs * 0.78, cs * 0.90);
+        dummy.updateMatrix();
+        cores.setMatrixAt(r, dummy.matrix);
+      }
+    }
+    cores.instanceMatrix.needsUpdate = true;
+
+    for (let i = 0; i < needleSpecs.length; i++) {
+      const sp = needleSpecs[i];
+      const grow = sstep(sp.order - 0.12, sp.order + 0.24, load);
+      if (grow <= 0.02) {
+        dummy.scale.set(0, 0, 0);
+      } else {
+        dummy.position.copy(sp.pos);
+        dummy.quaternion.copy(sp.quat);
+        dummy.scale.set(sp.width * (0.65 + 0.35 * grow), sp.len * grow, sp.width * (0.65 + 0.35 * grow));
       }
       dummy.updateMatrix();
-      crystals.setMatrixAt(i, dummy.matrix);
+      needles.setMatrixAt(i, dummy.matrix);
     }
-    crystals.instanceMatrix.needsUpdate = true;
+    needles.instanceMatrix.needsUpdate = true;
   },
 };

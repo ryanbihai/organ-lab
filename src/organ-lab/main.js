@@ -287,6 +287,11 @@ const ui = {
   rail: document.getElementById('rail'),
   nav: document.getElementById('viewNav'),
   hint: document.getElementById('hint'),
+  stateBar: document.getElementById('stateBar'),
+  stateLabel: document.getElementById('stateLabel'),
+  stateRange: document.getElementById('stateRange'),
+  stateVal: document.getElementById('stateVal'),
+  stateLink: document.getElementById('stateLink'),
   stats: document.getElementById('stats'),
   loader: document.getElementById('loader'),
   loaderText: document.getElementById('loaderText'),
@@ -466,6 +471,36 @@ function applyGalleryScene() {
   ui.hint.innerHTML = UI_COPY[lang].hint;
 }
 
+const STATE_META = {
+  bone: { zh: '骨质疏松', en: 'Osteoporosis' },
+  liver: { zh: '脂肪肝', en: 'Fatty Liver' },
+  joint: { zh: '痛风针晶', en: 'Gout Crystals' },
+  heart: { zh: '肺动脉高压', en: 'Pulmonary HTN', link: 'lungs', linkZh: '⇄ 双肺', linkEn: '⇄ Lungs' },
+  lungs: { zh: '肺动脉高压', en: 'Pulmonary HTN', link: 'heart', linkZh: '⇄ 右心', linkEn: '⇄ Heart' },
+  artery_cutaway: { zh: '血压/血脂', en: 'BP / Lipids' },
+  blood_vessel: { zh: '贫血/氧合', en: 'Anemia' },
+  skin_block: { zh: '屏障刺激', en: 'Barrier Stress' },
+  alveolus: { zh: '肺动脉高压', en: 'Pulmonary HTN' },
+};
+
+function syncStateBar() {
+  if (!ui.stateBar) return;
+  const info = STATE_META[curOrganId];
+  if (!info) { ui.stateBar.hidden = true; return; }
+  ui.stateBar.hidden = false;
+  ui.stateLabel.textContent = lang === 'en' ? info.en : info.zh;
+  ui.stateRange.value = String(load);
+  ui.stateVal.textContent = `${Math.round(load * 100)}%`;
+  if (info.link) {
+    ui.stateLink.hidden = false;
+    ui.stateLink.textContent = lang === 'en' ? info.linkEn : info.linkZh;
+    ui.stateLink.dataset.target = info.link;
+  } else {
+    ui.stateLink.hidden = true;
+    ui.stateLink.dataset.target = '';
+  }
+}
+
 function updateHeader(meta, id) {
   const idx = ORGANS.findIndex((o) => o.id === id);
   ui.organNo.textContent = `${String(idx + 1).padStart(2, '0')} / ${ORGANS.length}`;
@@ -479,6 +514,7 @@ function updateHeader(meta, id) {
     ui.organDetail.textContent = meta.detail;
   }
   ui.rail.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
+  syncStateBar();
 }
 
 function applyLang(nextLang) {
@@ -712,7 +748,13 @@ function clearFx() {
 function onOrganShown(entry) {
   clearFx();
   if (!entry.anchors) entry.anchors = snapAnchors(entry);
-  fx = new LoadFX({ organId: entry.id, group: entry.group, box: entry.box, getViewScale: () => stage.h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * (renderer.getPixelRatio() || 1) });
+  fx = new LoadFX({
+    organId: entry.id,
+    group: entry.group,
+    box: entry.box,
+    hasStateRig: !!(entry.meta && typeof entry.meta.initStateRig === 'function'),
+    getViewScale: () => stage.h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * (renderer.getPixelRatio() || 1),
+  });
   fx.setLoad(load);
   fx.update(t);
   overlay.setOrgan(entry);
@@ -724,6 +766,7 @@ function setLoad(v) {
   if (e && e.meta && typeof e.meta.updateState === 'function') e.meta.updateState(e.group, t, load);
   if (e && e.meta && typeof e.meta.update === 'function') e.meta.update(e.group, t, load);
   if (fx) { fx.setLoad(load); fx.update(t); }
+  syncStateBar();
   if (seekMode) renderOnce(0, true);
   return load;
 }
@@ -736,7 +779,11 @@ function trigger(name, opts = {}) {
 }
 function reset() {
   load = 0;
+  const e = cache.get(curOrganId);
+  if (e && e.meta && typeof e.meta.updateState === 'function') e.meta.updateState(e.group, t, 0);
+  if (e && e.meta && typeof e.meta.update === 'function') e.meta.update(e.group, t, 0);
   if (fx) { fx.reset(); fx.setLoad(0); }
+  syncStateBar();
   shot = null;
   applyCameraAt(t);
   if (seekMode) { applyTime(t); renderOnce(0, true); }
@@ -986,6 +1033,8 @@ function buildUI() {
   }));
   if (ui.langToggle) ui.langToggle.addEventListener('click', () => { applyLang(lang === 'en' ? 'zh' : 'en'); setStyle(getOrganicStyle()); });
   if (ui.styleToggle) ui.styleToggle.addEventListener('click', () => setStyle(getOrganicStyle() === 'clinical' ? 'vinyl' : 'clinical'));
+  if (ui.stateRange) ui.stateRange.addEventListener('input', (ev) => setLoad(ev.target.value));
+  if (ui.stateLink) ui.stateLink.addEventListener('click', () => { const target = ui.stateLink.dataset.target; if (target) setOrganAsync(target); });
   controls.addEventListener('start', () => { lastInteract = t; controls.autoRotate = false; });
   canvas.addEventListener('dblclick', () => { galleryView = 'front'; applyView(); });
   window.addEventListener('keydown', (e) => {

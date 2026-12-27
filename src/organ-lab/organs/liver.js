@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   smin, smax, sdEllipsoid, sdRoundCone, sdSphere, fbm, sdfMesh, addSweep, sstep,
 } from '../lib/organKit.js';
-import { enhanceOrganicMat } from '../lib/organMaterial.js';
+import { enhanceOrganicMat, getOrganicDebugMode } from '../lib/organMaterial.js';
 
 const COL = {
   liver: '#b85442', liverLight: '#cf6d58', liverLeft: '#c6614e', liverDeep: '#9e4336',
@@ -211,61 +211,103 @@ export default {
 
     return g;
   },
-  // P1 生理叠加层：脂肪肝（温和琥珀金脂滴在包膜表层渐进浮现 + 肝实质微肿大）
+  // P1 生理叠加层：脂肪肝色调（纯正弥漫性暖金赭石脂变色板 + 多尺度 3D FBM 大理石小叶浸润纹，零贴片零凸疣）
   initStateRig(group) {
-    const rig = new THREE.Group();
-    rig.name = 'steatosis-overlay';
-    rig.visible = false;
-    const count = 52;
-    const geo = new THREE.SphereGeometry(0.055, 12, 10);
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: '#f2c35e', roughness: 0.48, clearcoat: 0.30, transparent: true, opacity: 0.86,
-    });
-    enhanceOrganicMat(mat, 'fat');
-    const droplets = new THREE.InstancedMesh(geo, mat, count);
-    droplets.name = 'hepatic-lipid-droplets';
-    const specs = [];
-    // 贴合肝右叶与左叶膈面/前面（互质伪随机散点，避免对角珠串排布）
-    const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-    for (let i = 0; i < count; i++) {
-      const f1 = hash(i + 1.3);
-      const f2 = hash(i * 3.7 + 17.9);
-      const f3 = hash(i * 7.1 + 43.2);
-      const onRight = i < 36;
-      const cx = onRight ? (-1.04 + f1 * 0.90) : (0.14 + f1 * 0.72);
-      const cy = onRight ? (-0.28 + f2 * 0.92) : (-0.08 + f2 * 0.56);
-      const cz = 0.0;
-      let z = null;
-      for (let k = 0; k < 32; k++) {
-        const tz = 0.80 - k * 0.025;
-        if (liverSdf(cx, cy, tz) < 0.008) { z = tz + 0.010; break; }
+    // 1) 定位肝实质网格（兼容 prebaked mergeByMaterial：用 R>G*1.12 且排除胆囊盒精准识别肝实质，保护翠绿胆囊）
+    let targetMeshes = [];
+    group.traverse((o) => {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.color) return;
+      if (o.name === 'liver' || (o.material && String(o.material.name || '').includes('parenchyma'))) {
+        targetMeshes.push(o);
       }
-      if (z === null) continue; // 严格跳过未落在肝实质表面的坐标，消除左叶下缘悬浮脂滴
-      specs.push({ x: cx, y: cy, z, r: 0.48 + 0.82 * f3, phase: hash(i + 91.7) });
+    });
+    if (!targetMeshes.length) {
+      let best = null, bestN = 0;
+      group.traverse((o) => {
+        if (o.isMesh && o.geometry && o.geometry.attributes.color && o.geometry.attributes.position.count > bestN) {
+          best = o; bestN = o.geometry.attributes.position.count;
+        }
+      });
+      if (best) targetMeshes = [best];
     }
-    rig.add(droplets);
-    group.add(rig);
-    const dummy = new THREE.Object3D();
-    group.userData.stateRig = { rig, droplets, specs, dummy };
+
+    const targets = targetMeshes.map((mesh) => {
+      const colAttr = mesh.geometry.attributes.color;
+      const posAttr = mesh.geometry.attributes.position;
+      const isU8 = colAttr.array instanceof Uint8Array;
+      const invS = isU8 ? 1 / 255 : 1;
+      const baseColors = isU8 ? new Uint8Array(colAttr.array) : new Float32Array(colAttr.array);
+      const n = posAttr.count;
+      const mask = new Uint8Array(n);
+      const marble = new Float32Array(n);
+      let lumaSum = 0, lumaCnt = 0;
+      for (let i = 0; i < n; i++) {
+        const r = baseColors[i * 3] * invS, g = baseColors[i * 3 + 1] * invS;
+        const b = baseColors[i * 3 + 2] * invS;
+        const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+        // 仅凭健康肝实质红棕特征色（r > g*1.15 && r > b*1.25）精准排除翠绿胆囊、乳白镰状韧带与紫蓝血管，消除胆囊窝矩形残红
+        if (r > g * 1.15 && r > b * 1.25) {
+          mask[i] = 1;
+          lumaSum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          lumaCnt++;
+          const m1 = fbm(x * 2.9 + 1.4, y * 2.9 - 0.8, z * 2.9 + 0.6);
+          const m2 = fbm(x * 7.6 - 2.1, y * 7.6 + 1.3, z * 7.6 - 0.9);
+          const dome = sstep(-0.68, 0.45, y) * 0.55 + sstep(-0.35, 0.40, z) * 0.45;
+          marble[i] = Math.min(1, Math.max(0, 0.22 + 0.58 * m1 + 0.28 * (m2 - 0.5) + 0.22 * dome));
+        }
+      }
+      const meanLuma = lumaCnt > 0 ? lumaSum / lumaCnt : 0.18;
+      const baseRough = mesh.material && typeof mesh.material.roughness === 'number' ? mesh.material.roughness : 0.62;
+      return { mesh, baseColors, isU8, invS, mask, marble, meanLuma, lumaCount: lumaCnt, baseRough };
+    });
+
+    // 目标脂肪肝色板（基于真实教学脂肪肝暖金赭石色，绝不发黑发巧克力的深棕！）
+    group.userData.stateRig = {
+      targets, lastLoad: -1,
+      cSteatDeep: new THREE.Color('#cc8a4e'),
+      cSteatMid: new THREE.Color('#e6b262'),
+      cSteatHi: new THREE.Color('#f6d784'),
+      cTmp: new THREE.Color(),
+    };
   },
   updateState(group, time, load = 0) {
     const sr = group.userData && group.userData.stateRig;
     if (!sr) return;
-    const { rig, droplets, specs, dummy } = sr;
-    if (load < 0.05) { rig.visible = false; return; }
-    rig.visible = true;
-    const active = Math.round(specs.length * load);
-    for (let i = 0; i < specs.length; i++) {
-      const sp = specs[i];
-      if (i >= active) dummy.scale.set(0, 0, 0);
-      else {
-        const gScale = sp.r * (0.45 + 0.72 * load) * (0.94 + 0.06 * Math.sin(time * 2.0 + sp.phase * 6.28));
-        dummy.position.set(sp.x, sp.y, sp.z);
-        dummy.scale.set(gScale, gScale * 0.88, gScale * 0.42);
+    const { targets, cSteatMid, cSteatHi, cSteatDeep, cTmp } = sr;
+    if (Math.abs(load - sr.lastLoad) <= 0.01 && !(load === 0 && sr.lastLoad !== 0)) return;
+    sr.lastLoad = load;
+    const blend = Math.min(1, load * 0.96);
+    for (const tg of targets) {
+      const colAttr = tg.mesh.geometry.attributes.color;
+      const arr = colAttr.array;
+      const base = tg.baseColors;
+      const { isU8, invS, mask, marble } = tg;
+      const outS = isU8 ? 255 : 1;
+      const invMean = 1 / Math.max(0.05, tg.meanLuma);
+      for (let i = 0; i < mask.length; i++) {
+        const o = i * 3;
+        if (!mask[i] || blend < 0.005) {
+          arr[o] = base[o]; arr[o + 1] = base[o + 1]; arr[o + 2] = base[o + 2];
+        } else {
+          const br = base[o] * invS, bg = base[o + 1] * invS, bb = base[o + 2] * invS;
+          const luma = 0.2126 * br + 0.7152 * bg + 0.0722 * bb;
+          const aoRatio = Math.min(1.24, Math.max(0.62, luma * invMean));
+          const mv = marble[i];
+          cTmp.copy(cSteatDeep).lerp(cSteatMid, sstep(0.10, 0.56, mv)).lerp(cSteatHi, sstep(0.56, 0.96, mv));
+          cTmp.multiplyScalar(aoRatio);
+          const localW = blend * (0.68 + 0.32 * sstep(0.20, 0.85, mv));
+          const nr = Math.min(1, Math.max(0, br + (cTmp.r - br) * localW));
+          const ng = Math.min(1, Math.max(0, bg + (cTmp.g - bg) * localW));
+          const nb = Math.min(1, Math.max(0, bb + (cTmp.b - bb) * localW));
+          arr[o] = isU8 ? Math.round(nr * outS) : nr;
+          arr[o + 1] = isU8 ? Math.round(ng * outS) : ng;
+          arr[o + 2] = isU8 ? Math.round(nb * outS) : nb;
+        }
       }
-      dummy.updateMatrix();
-      droplets.setMatrixAt(i, dummy.matrix);
+      colAttr.needsUpdate = true;
+      if (tg.mesh.material && typeof tg.mesh.material.roughness === 'number' && tg.lumaCount > 100) {
+        tg.mesh.material.roughness = tg.baseRough + 0.08 * blend;
+      }
     }
-    droplets.instanceMatrix.needsUpdate = true;
   },
 };

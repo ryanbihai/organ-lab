@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import {
   smin, smax, sdEllipsoid, sdRoundCone, fbm, sdfMesh, addSweep, addSphere, sstep, paint, clayMat, solidMat,
 } from '../lib/organKit.js';
-import { enhanceOrganicMat } from '../lib/organMaterial.js';
+import { enhanceOrganicMat, getOrganicDebugMode } from '../lib/organMaterial.js';
+import { phPulse, phTravel, phTint, PH_DELAY } from '../lib/phCoupling.js';
 
 const COL = {
   lungBase: '#db8672', lungLight: '#e89b87', lungLower: '#d07a67',
@@ -234,33 +235,132 @@ export default {
 
     return g;
   },
-  // P1 生理叠加层：肺动脉高压（双侧肺门肺动脉周围温和琥珀张力波环）
+  // P1 生理叠加层：肺动脉高压（与 heart.js 同频同相联动：双侧肺门前传压力波环 + 贴面肺内小动脉阻力网）
   initStateRig(group) {
     const rig = new THREE.Group();
     rig.name = 'hilum-ph-rings';
     rig.visible = false;
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: '#ffbe62', roughness: 0.40, clearcoat: 0.30, transparent: true, opacity: 0.72,
+
+    const zAxis = new THREE.Vector3(0, 0, 1);
+    // 二分法将肺内动脉控制点精准吸附到肺前表面外 offset，零穿模零悬浮
+    const projectLungFront = (sdfFn, x, y, offset = 0.018) => {
+      let lo = -0.1, hi = 0.85;
+      if (sdfFn(x, y, hi) < 0) return [x, y, hi + offset];
+      if (sdfFn(x, y, lo) > 0) return [x, y, 0.25 + offset];
+      for (let k = 0; k < 14; k++) {
+        const m = (lo + hi) * 0.5;
+        if (sdfFn(x, y, m) > 0) hi = m; else lo = m;
+      }
+      return [x, y, (lo + hi) * 0.5 + offset];
+    };
+
+    // 1) 双侧肺内高压动脉树剪影（由肺门向上/中/下叶自然发散，直观体现远端小动脉张力增高与重塑）
+    const treeMat = new THREE.MeshPhysicalMaterial({
+      color: '#ffbe5e', emissive: '#ff963a', emissiveIntensity: 0.28,
+      roughness: 0.32, clearcoat: 0.42, transparent: true, opacity: 0.72, depthWrite: false,
     });
-    enhanceOrganicMat(mat, 'fat');
-    const lRing = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 10, 26), mat);
-    lRing.position.set(0.28, 0.30, 0.18);
-    lRing.rotation.set(0.15, 0.85, 0.15);
-    const rRing = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 10, 26), mat);
-    rRing.position.set(-0.26, 0.26, 0.18);
-    rRing.rotation.set(0.15, -0.85, -0.15);
-    rig.add(lRing, rRing);
+    enhanceOrganicMat(treeMat, 'vessel');
+
+    const makeBranchTube = (pts, r0, r1, name) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
+      const segs = 20, radSeg = 8;
+      const geo = new THREE.TubeGeometry(curve, segs, 1.0, radSeg, false);
+      const pos = geo.attributes.position;
+      const centers = [];
+      for (let i = 0; i <= segs; i++) centers.push(curve.getPointAt(i / segs));
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const r = r0 + (r1 - r0) * u;
+        const c = centers[i];
+        for (let j = 0; j <= radSeg; j++) {
+          const idx = i * (radSeg + 1) + j;
+          const dx = pos.getX(idx) - c.x, dy = pos.getY(idx) - c.y, dz = pos.getZ(idx) - c.z;
+          pos.setXYZ(idx, c.x + dx * r, c.y + dy * r, c.z + dz * r);
+        }
+      }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, treeMat);
+      mesh.name = name;
+      rig.add(mesh);
+      return mesh;
+    };
+
+    const rB = (pts) => pts.map(([x, y]) => projectLungFront(rightLungSdf, x, y, 0.014));
+    const lB = (pts) => pts.map(([x, y]) => projectLungFront(leftLungSdf, x, y, 0.014));
+    const treeMeshes = [
+      // 右肺动脉三叶分支（自右肺门自然扇开）
+      makeBranchTube([ [-0.26, 0.27, 0.14], ...rB([[-0.44, 0.36], [-0.56, 0.56], [-0.62, 0.80]]) ], 0.044, 0.016, 'ph-r-upper'),
+      makeBranchTube([ [-0.26, 0.27, 0.14], ...rB([[-0.48, 0.22], [-0.68, 0.14], [-0.88, 0.02]]) ], 0.042, 0.016, 'ph-r-middle'),
+      makeBranchTube([ [-0.26, 0.27, 0.14], ...rB([[-0.46, 0.06], [-0.64, -0.22], [-0.80, -0.54]]) ], 0.044, 0.016, 'ph-r-lower'),
+      makeBranchTube(rB([[-0.56, 0.56], [-0.74, 0.52]]), 0.024, 0.012, 'ph-r-upper-twig'),
+      makeBranchTube(rB([[-0.64, -0.22], [-0.88, -0.32]]), 0.024, 0.012, 'ph-r-lower-twig'),
+      // 左肺动脉上/舌/下叶分支
+      makeBranchTube([ [0.26, 0.31, 0.14], ...lB([[0.44, 0.40], [0.56, 0.60], [0.62, 0.84]]) ], 0.042, 0.016, 'ph-l-upper'),
+      makeBranchTube([ [0.26, 0.31, 0.14], ...lB([[0.48, 0.24], [0.70, 0.14], [0.88, 0.00]]) ], 0.040, 0.015, 'ph-l-lingula'),
+      makeBranchTube([ [0.26, 0.31, 0.14], ...lB([[0.48, 0.04], [0.66, -0.24], [0.82, -0.54]]) ], 0.042, 0.016, 'ph-l-lower'),
+      makeBranchTube(lB([[0.56, 0.60], [0.74, 0.54]]), 0.022, 0.011, 'ph-l-upper-twig'),
+      makeBranchTube(lB([[0.66, -0.24], [0.90, -0.34]]), 0.022, 0.011, 'ph-l-lower-twig'),
+    ];
+
+    // 2) 左右肺门同频前传压力波环（相位滞后于心脏肺动脉分叉口，每侧 3 道向外推送）
+    const makeSideRings = (start, end, baseR, side) => {
+      const curve = new THREE.LineCurve3(new THREE.Vector3(...start), new THREE.Vector3(...end));
+      const tan = curve.getTangentAt(0.5).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(zAxis, tan);
+      const list = [];
+      for (let i = 0; i < 3; i++) {
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: '#ffd075', emissive: '#ff9538', emissiveIntensity: 0.40,
+          roughness: 0.24, clearcoat: 0.52, transparent: true, opacity: 0.80, depthWrite: false,
+        });
+        enhanceOrganicMat(mat, 'gloss');
+        const mesh = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.11, 10, 28), mat);
+        mesh.name = `ph-hilum-${side}-${i}`;
+        mesh.quaternion.copy(q);
+        rig.add(mesh);
+        list.push({ mesh, mat, curve, baseR, offset: i / 3 });
+      }
+      return list;
+    };
+    const rRings = makeSideRings([-0.18, 0.22, 0.10], [-0.46, 0.30, 0.08], 0.085, 'r');
+    const lRings = makeSideRings([0.18, 0.26, 0.10], [0.48, 0.34, 0.08], 0.082, 'l');
+
     group.add(rig);
-    group.userData.stateRig = { rig, lRing, rRing };
+    group.userData.stateRig = {
+      rig, treeMat, treeMeshes, rings: [...rRings, ...lRings], tmpCol: new THREE.Color(),
+    };
   },
   updateState(group, time, load = 0) {
     const sr = group.userData && group.userData.stateRig;
     if (!sr) return;
-    const { rig, lRing, rRing } = sr;
+    const { rig, treeMat, treeMeshes, rings, tmpCol } = sr;
     if (load < 0.05) { rig.visible = false; return; }
     rig.visible = true;
-    const s = 0.92 + (0.28 * load) * (0.5 + 0.5 * Math.sin(time * (2.6 + 2.0 * load)));
-    lRing.scale.set(s, s, 1);
-    rRing.scale.set(s, s, 1);
+    const isClay = getOrganicDebugMode() === 'clay';
+    const wHilum = phPulse(time, load, PH_DELAY.hilum);
+    const wDistal = phPulse(time, load, PH_DELAY.distal);
+    phTint(load, tmpCol);
+
+    // 贴面肺内小动脉阻力网随脉压柔和明亮搏动
+    treeMat.color.copy(tmpCol);
+    treeMat.emissive.copy(tmpCol);
+    treeMat.opacity = isClay ? 0.55 : (0.18 + 0.56 * load) * (0.72 + 0.28 * wDistal);
+    treeMat.emissiveIntensity = isClay ? 0.0 : (0.16 + 0.34 * load) * wDistal;
+    for (let i = 0; i < treeMeshes.length; i++) treeMeshes[i].visible = true;
+
+    // 双侧肺门前传波环（严格接力自 heart.js 分叉口波环）
+    for (let i = 0; i < rings.length; i++) {
+      const rr = rings[i];
+      const u = phTravel(time - PH_DELAY.hilum, load, rr.offset);
+      const pos = rr.curve.getPointAt(u);
+      const env = Math.sin(Math.PI * u);
+      const rad = rr.baseR * (0.95 + 0.55 * u) * (1.0 + 0.20 * load * wHilum);
+      rr.mesh.position.copy(pos);
+      rr.mesh.scale.set(rad, rad, 0.28 + 0.10 * load);
+      rr.mat.color.copy(tmpCol);
+      rr.mat.emissive.copy(tmpCol);
+      rr.mat.opacity = isClay ? (0.45 * env) : (0.28 + 0.64 * load) * env;
+      rr.mat.emissiveIntensity = isClay ? 0.0 : (0.24 + 0.44 * load) * env;
+    }
   },
 };

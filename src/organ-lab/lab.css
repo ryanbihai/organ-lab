@@ -16,8 +16,8 @@ body {
 #app { position: fixed; inset: 0; }
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 
-.ui-hidden .topbar, .ui-hidden .views, .ui-hidden .hint, .ui-hidden .rail { opacity: 0; pointer-events: none; }
-.topbar, .views, .hint, .rail { transition: opacity 0.25s ease; }
+.ui-hidden .topbar, .ui-hidden .views, .ui-hidden .hint, .ui-hidden .rail, .ui-hidden .state-bar { opacity: 0; pointer-events: none; }
+.topbar, .views, .hint, .rail, .state-bar { transition: opacity 0.25s ease; }
 
 /* ---------- 顶栏 ---------- */
 .topbar {
@@ -105,10 +105,32 @@ body {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------- P1/P0 生理负荷滑块（仅在支持状态叠加/微解剖的器官显示） ---------- */
+.state-bar {
+  position: absolute; right: 24px; bottom: 24px;
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 8px 14px; border-radius: 99px;
+  background: var(--panel); border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(110, 76, 48, 0.12); backdrop-filter: blur(10px);
+  font-size: 12px; font-weight: 600; color: var(--ink);
+}
+.state-bar[hidden] { display: none; }
+.state-bar .state-label { color: var(--ink-soft); white-space: nowrap; }
+.state-bar input[type="range"] { width: 92px; accent-color: var(--accent); cursor: pointer; }
+.state-bar .state-val { min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; color: #c34b3d; font-size: 11.5px; }
+.state-bar .state-link {
+  appearance: none; border: 1px solid var(--line); background: rgba(233, 91, 76, 0.10); color: #c34b3d;
+  padding: 2px 8px; border-radius: 99px; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
+  white-space: nowrap; transition: background 0.15s ease, color 0.15s ease;
+}
+.state-bar .state-link:hover { background: #3a2a22; color: #fff8ee; border-color: #3a2a22; }
+.state-bar .state-link[hidden] { display: none; }
+
 @media (max-width: 1180px) {
   .meta { display: none; }
   .topbar { grid-template-columns: 1fr 1fr; }
   .hint { display: none; }
+  .state-bar { top: 20px; right: 20px; bottom: auto; }
   .rail { top: auto; bottom: 78px; transform: none; left: 16px; right: 16px; width: auto; max-height: none; flex-direction: row; overflow-x: auto; overflow-y: hidden; }
   .rail button { white-space: nowrap; }
 }
@@ -123,7 +145,7 @@ body {
 /* ---------- 竖屏舞台（?portrait=1） ---------- */
 html.portrait-mode, html.portrait-mode body { background: #e6d8c2; }
 html.portrait-mode #app { box-shadow: 0 18px 60px rgba(90, 62, 40, 0.28); overflow: hidden; }
-html.portrait-mode .rail { display: none; }
+html.portrait-mode .rail, html.portrait-mode .state-bar { display: none; }
 
 /* ---------- 解剖锚点叠加层（showAnchors / showLabels） ---------- */
 .anchor-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }

@@ -101,3 +101,19 @@
 - **`liver`（脂肪肝）**：膈面 52 颗互质随机散点琥珀金脂滴渐进浮现（修复早期对角珠串）。
 - **`joint`（痛风/高尿酸）**：内外侧半月板前隙 30 枚半透明琥珀尿酸钠针状结晶簇。
 - **`heart` & `lungs`（肺动脉高压）**：肺动脉干与双侧肺门前缘脉冲式温和琥珀压力波环。
+
+
+---
+
+## P1 生理叠加层 v2 精修签收（2026-12-27）
+
+全面升级 4 大 P1 生理/病理叠加层（复用现有 5 个预烘焙分块器官，零体积膨胀，Clay 模式 100% 纯净，**0 Console / WebGL Errors**），并新增底部交互滑块 `#stateBar` 与右心 ↔ 双肺联动跳转按钮：
+
+- **共享联动与光晕修复**：新增 `src/organ-lab/lib/phCoupling.js`（统一 `phBpm(load) = 62 + 52 * load` 与传导延迟 `PH_DELAY`）；升级 `src/organ-lab/effects.js`（带 `hasStateRig` 的器官大幅收柔前置外发光与补光，且 `lungs` 烟尘仅在显式 `trigger('smoke')` 时开启，彻底消除肺动脉高压画面中的烟尘炭斑）。
+- **`bone`（骨质疏松 · Ward's 三角骨小梁开窗）**：基于 `femurSdf` 贴面建模凹陷碗状深暖骨髓腔（修复绕序至 `+Z`）+ 双倒角皮质骨切边 + 主压/主张双组弧形应力骨小梁与节点（`load=0.18` 致密健康、`load=0.88` 中心 Ward's 三角明显镂空变细断裂）。
+- **`liver`（脂肪肝色调 · 弥漫大理石脂变）**：移除硬边圆形贴片，兼容预烘焙归一化 `Uint8Array` 与实时 `Float32Array` 顶点色；以健康肝均值比例保留原始立体 AO，叠加多尺度 3D FBM 暖金赭石大理石纹（`#cc8a4e → #e6b262 → #f6d784`），并用特征色精准保护翠绿胆囊与韧带血管（无矩形残边）。
+- **`joint`（痛风 / 高尿酸 · 放射状尿酸钠单晶簇）**：5 处前侧半月板/软骨缘沉积锚点 + 六方锐利针晶星芒簇 + 径向羽化滑膜暖晕 `Sprite`（零硬边圆泡）。
+- **`heart` & `lungs`（右心-肺动脉高压同频同相联动）**：
+  - `heart`：沿真实 `VESSELS.pulmonaryTrunk` 中心线与半径渐变的扩张外晕袖（`[0.16..0.94]` 两端渐细）+ 4 道垂直前传压力波环 + LPA/RPA 分叉口袖环 + 单枚羽化 RV 负荷暖晕 `Sprite`。
+  - `lungs`：无烟尘干净双肺 + `rightLungSdf/leftLungSdf` 精准吸附的肺内小动脉阻力树 + 滞后 `PH_DELAY.hilum`（0.15s）同相前传双侧肺门压力波环。
+- **验证产物（git-ignored）**：`exports/review/p1_v3/sheet_p1_v2.jpg`、`exports/review/p1_v3/sheet_p1_v2_close.jpg`、`exports/review/p1_v3/sheet_liver_fix.jpg`、`exports/review/p1_v3/ui_heart_statebar.jpg`。

@@ -2,6 +2,7 @@
 // 红线：不出现结节、斑块、出血、肿瘤等病灶形态，也不用「异常红」。
 // 所有动效都是时间 t 的纯函数（无随机数），seek(t) 可逐帧复现。
 import * as THREE from 'three';
+import { getOrganicDebugMode } from './lib/organMaterial.js';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 export const frac = (x) => x - Math.floor(x);
@@ -124,8 +125,9 @@ const _dummy = new THREE.Object3D();
 const _col = new THREE.Color();
 
 export class LoadFX {
-  constructor({ organId, group, box, getViewScale }) {
+  constructor({ organId, group, box, getViewScale, hasStateRig = false }) {
     this.organId = organId;
+    this.hasStateRig = !!hasStateRig;
     this.getViewScale = getViewScale || (() => 3000);
     this.load = 0;
     this.t = 0;
@@ -291,7 +293,9 @@ export class LoadFX {
 
   _updateSmoke(t, L) {
     const s = this._smoke;
-    const on = this.active.has('smoke') || L > 0.001;
+    // 带自定义生理叠加层（如 P1 肺动脉高压）的肺模型：仅在显式 trigger('smoke') 时显示烟尘粒子，
+    // 避免常规 load 滑块把烟尘炭斑误叠加到肺动脉高压画面上
+    const on = this.active.has('smoke') || (!this.hasStateRig && L > 0.001);
     s.pts.points.visible = on;
     if (!on) return;
     s.pts.setViewScale(this.getViewScale());
@@ -389,11 +393,15 @@ export class LoadFX {
   update(t) {
     this.t = t;
     const L = this.load;
+    const clay = getOrganicDebugMode() === 'clay';
     const pulse = 0.5 + 0.5 * Math.sin(t * 2.2 + this.phase);
-    const auraOp = 0.30 * L * (0.82 + 0.18 * pulse);
+    // 拥有自定义 P1 生理叠加层的器官大幅收柔前置外发光与补光，防止冲白骨小梁/痛风针晶/脂肪肝纹理
+    const auraScale = this.hasStateRig ? 0.065 : 0.30;
+    const lightScale = this.hasStateRig ? 1.15 : 6.5;
+    const auraOp = clay ? 0 : auraScale * L * (0.82 + 0.18 * pulse);
     this.aura.visible = auraOp > 0.003;
     if (this.aura.visible) this.aura.material.opacity = auraOp;
-    const li = L * 6.5 * (0.9 + 0.1 * pulse);
+    const li = clay ? 0 : L * lightScale * (0.9 + 0.1 * pulse);
     this.light.visible = li > 0.02;
     if (this.light.visible) this.light.intensity = li;
     if (this._flow) this._updateFlow(t, L);
