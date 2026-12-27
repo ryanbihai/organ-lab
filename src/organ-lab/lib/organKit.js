@@ -13,6 +13,32 @@ export const sstep = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 export const lerp = (a, b, t) => a + (b - a) * t;
+// 沿中心线周期收缩（结肠袋 etc.）：扫掠管 bump(t, a) 直接可用，无需重新网格化。
+// count=节数 · depth=节间沟收缩幅度 · bulge=袋顶外鼓 · power=袋形圆度(0.45~0.8)
+// bands/bandDepth 可按方位角叠加 N 条纵行带压迹（如 3 条结肠带）；envelope(t) 控制首尾渐隐。
+export function periodicConstriction(opts = {}) {
+  const {
+    count = 14, depth = 0.24, bulge = 0, power = 0.55, phase = 0,
+    bands = 0, bandDepth = 0, bandPower = 0.7, bandPhase = 0, bandTwist = 0,
+    ripple = 0, rippleA = 2, rippleFreq = 82,
+    envelope = null,
+  } = opts;
+  const profile = (t) => Math.pow(0.5 + 0.5 * Math.cos(t * TAU * count + phase), power);
+  const bump = (t, a = 0) => {
+    const env = envelope ? envelope(t) : 1;
+    if (env <= 0) return 1;
+    const sac = profile(t);
+    let m = 1 + bulge - depth * (1 - sac);
+    if (bands > 0 && bandDepth > 0) {
+      const band = Math.pow(0.5 + 0.5 * Math.cos(a * bands + bandPhase + bandTwist * t * TAU), bandPower);
+      m *= 1 - bandDepth * band;
+    }
+    if (ripple) m += ripple * Math.sin(a * rippleA + t * rippleFreq) * (0.35 + 0.65 * sac);
+    return 1 + (m - 1) * env;
+  };
+  bump.profile = profile;
+  return bump;
+}
 export const radialPts = (n, r, cx = 0, cy = 0, phase = 0) =>
   Array.from({ length: n }, (_, i) => {
     const a = phase + (i / n) * TAU;

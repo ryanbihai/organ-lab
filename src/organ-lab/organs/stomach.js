@@ -2,8 +2,9 @@
 //           · 十二指肠球部与降部断端（环形皱襞 + 管腔）· 大弯两排分叶脂肪条 · 表面血管 / 皱褶线
 import * as THREE from 'three';
 import {
-  TAU, smin, sdEllipsoid, sdRoundCone, fbm, sdfMesh, addSweep, addSphere, sstep, projectPoint, sdfGrad,
+  TAU, smin, smax, sdEllipsoid, sdRoundCone, fbm, sdfMesh, addSweep, addSphere, sstep, projectPoint, sdfGrad,
 } from '../lib/organKit.js';
+import { getOrganicDebugMode } from '../lib/organMaterial.js';
 
 // 把控制点投影到 sdf 表面并推出 push；首尾点再沿法线向体内埋入（避免脂肪条两端露出开口），
 // 同时返回未埋入的首尾点用于加圆头球封口。
@@ -37,13 +38,29 @@ function stomachSdf(x, y, z) {
   d = smin(d, sdRoundCone(x, y, z, 0.30, -0.20, 0.03, 0.06, -0.60, 0.04, 0.49, 0.40), 0.20); // 胃窦
   d = smin(d, sdRoundCone(x, y, z, 0.06, -0.60, 0.04, -0.24, -0.66, 0.04, 0.40, 0.28), 0.16); // 幽门前窦
   d = smin(d, sdRoundCone(x, y, z, -0.24, -0.66, 0.04, -0.46, -0.60, 0.03, 0.28, 0.15), 0.12); // 幽门管
-  d = smin(d, sdRoundCone(x, y, z, -0.40, -0.62, 0.03, -0.47, -0.60, 0.03, 0.165, 0.165), 0.05); // 幽门鼓环
+  d = smin(d, sdRoundCone(x, y, z, -0.390, -0.628, 0.03, -0.430, -0.610, 0.03, 0.226, 0.226), 0.014); // 幽门括约肌环（局灶清晰鼓环）
+  d = smin(d, sdRoundCone(x, y, z, -0.430, -0.610, 0.03, -0.470, -0.600, 0.03, 0.156, 0.156), 0.026); // 幽门管出口
   const cardia = sdRoundCone(x, y, z, -0.13, 0.98, -0.02, -0.03, 0.84, 0.0, 0.20, 0.27); // 贲门
   d = smin(d, smin(cardia, d, 0.12), 0.12);
+  // 角切迹（incisura angularis）：胃小弯胃体-胃窦交界的鲜明折角凹陷（正面与 3/4 视角均一眼可读）
+  d = smax(d, -sdEllipsoid(x, y, z, -0.34, -0.29, 0.05, 0.215, 0.105, 0.42), 0.020);
+  // 胃体/胃底纵行皱襞（黏膜皱襞示意性外显；胃窦方向渐平）
+  const rugEnv = sstep(-0.42, -0.08, y) * (1 - 0.35 * sstep(0.86, 1.08, y));
+  const rugAng = Math.atan2(z, x - 0.30);
+  const rug = Math.sin(rugAng * 10 + 0.9 * Math.sin(y * 4.6 + 0.5)) * (0.55 + 0.45 * Math.sin(y * 8.2 + 1.1));
+  d += 0.0150 * rugEnv * rug;
   // 柔和肌层起伏 + 细褶（≤ 0.011 < 0.4×0.034）
   d += 0.019 * (fbm(x * 2.4 + 1.1, y * 2.4 + 0.4, z * 2.4 - 0.6) - 0.5) +
        0.006 * (fbm(x * 5.2 + 3.1, y * 5.2 - 1.7, z * 5.2 + 2.2) - 0.5);
   return d;
+}
+
+// 皱襞着色辅助（与 SDF 中的 rug 保持同相位）
+function rugAt(x, y, z) {
+  const env = sstep(-0.42, -0.08, y) * (1 - 0.35 * sstep(0.86, 1.08, y));
+  const ang = Math.atan2(z, x - 0.30);
+  const v = Math.sin(ang * 10 + 0.9 * Math.sin(y * 4.6 + 0.5)) * (0.55 + 0.45 * Math.sin(y * 8.2 + 1.1));
+  return env * v;
 }
 
 // ---------- 食管纵行皱襞 ----------
@@ -88,16 +105,18 @@ export default {
   id: 'stomach',
   name: '胃',
   en: 'STOMACH',
-  detail: 'J 形胃：食管断端（纵行皱襞 + 管腔）· 贲门与胃底 · 胃体 / 胃窦 · 幽门括约肌 · 十二指肠球部与降部断端（环形皱襞 + 管腔）· 大弯分叶脂肪条 · 表面血管纹',
+  detail: 'J 形胃：食管断端（纵行皱襞 + 管腔）· 贲门与胃底 · 胃体 / 胃窦 · 角切迹（incisura angularis）· 幽门括约肌环 · 胃体纵行皱襞与胃体→胃窦蠕动波（动态）· 十二指肠球部与降部断端（环形皱襞 + 管腔）· 大弯分叶脂肪条 · 表面血管纹',
   anchors: [
     { id: 'esophagus-cut', name: '食管断端', p: [-0.22, 1.25, 0.1] },
     { id: 'cardia', name: '贲门', p: [-0.08, 0.9, 0.18] },
     { id: 'fundus', name: '胃底', p: [0.42, 1.05, 0.05] },
     { id: 'body', name: '胃体', p: [0.34, 0.3, 0.47] },
+    { id: 'rugae', name: '胃皱襞', p: [0.38, 0.28, 0.50] },
     { id: 'greater-curvature', name: '胃大弯', p: [0.9, 0.14, 0.2] },
     { id: 'lesser-curvature', name: '胃小弯', p: [-0.02, 0.38, 0.4] },
+    { id: 'incisura-angularis', name: '角切迹', p: [-0.22, -0.29, 0.24] },
     { id: 'antrum', name: '胃窦', p: [0.2, -0.72, 0.38] },
-    { id: 'pylorus', name: '幽门', p: [-0.42, -0.61, 0.22] },
+    { id: 'pylorus', name: '幽门括约肌环', p: [-0.42, -0.61, 0.22] },
     { id: 'duodenum', name: '十二指肠', p: [-0.82, -0.18, 0.24] },
   ],
   build() {
@@ -118,6 +137,16 @@ export default {
         c.multiplyScalar(0.94 + 0.12 * m);
         // 小弯侧略压暗
         if (x < 0.0 && y > -0.2) c.multiplyScalar(0.96);
+        // 角切迹压深（沿胃小弯全厚度凹陷沟）
+        const inc = Math.exp(-(((x + 0.26) / 0.14) ** 2 + ((y + 0.29) / 0.09) ** 2 + ((z - 0.06) / 0.34) ** 2));
+        c.multiplyScalar(1 - 0.20 * inc);
+        // 纵行皱襞：脊略亮、沟略深
+        const rg = rugAt(x, y, z);
+        if (rg > 0) c.multiplyScalar(1 - 0.105 * rg);
+        else c.lerp(new THREE.Color(COL.fundus), 0.11 * (-rg));
+        // 幽门括约肌环：环状鼓环提亮
+        const ring = Math.exp(-(((x + 0.408) / 0.058) ** 2 + ((y + 0.612) / 0.238) ** 2 + ((z - 0.03) / 0.238) ** 2));
+        c.lerp(new THREE.Color('#fbd2c2'), 0.50 * ring);
       },
     });
 
@@ -144,10 +173,10 @@ export default {
     // ---- 幽门 → 十二指肠球部 → 降部断端（环状皱襞 + 斜向上切口 / 暗色管腔） ----
     addSweep(g, {
       pts: [
-        [-0.38, -0.63, 0.03], [-0.52, -0.585, 0.03], [-0.66, -0.50, 0.04], [-0.78, -0.38, 0.05],
+        [-0.455, -0.612, 0.03], [-0.56, -0.575, 0.03], [-0.67, -0.49, 0.04], [-0.78, -0.38, 0.05],
         [-0.83, -0.24, 0.06], [-0.82, -0.12, 0.08], [-0.78, -0.04, 0.11],
       ],
-      radii: [0.170, 0.165, 0.165, 0.155, 0.150, 0.145, 0.138],
+      radii: [0.158, 0.170, 0.165, 0.155, 0.150, 0.145, 0.138],
       color: COL.stub, kind: 'tissue', radial: 24, segT: 72, bump: duoBump,
       cutEnd: true, capOpts: { rim: COL.rimDuo, lumen: COL.lumen },
       varAmp: 0.05, name: 'duodenum',
@@ -192,5 +221,128 @@ export default {
     }
 
     return g;
+  },
+  // P2 生理动效：胃体 → 胃窦 蠕动波（沿胃轴截面的半透明收缩波带，纯时间函数、seek(t) 可复现）
+  initStateRig(group) {
+    // 胃体上部 → 胃体 → 胃窦 → 幽门前 轴线（世界局部坐标）
+    const axis = new THREE.CatmullRomCurve3([
+      [0.30, 0.34, 0.02], [0.30, 0.08, 0.02], [0.31, -0.18, 0.03], [0.25, -0.42, 0.04],
+      [0.11, -0.60, 0.04], [-0.08, -0.655, 0.04], [-0.26, -0.635, 0.03],
+    ].map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
+    const ST = 48, COLS = 36;
+    const ROW_OFF = [-0.060, -0.045, -0.030, -0.015, 0, 0.015, 0.030, 0.045, 0.060];
+    const ROW_W = [0, 0.22, 0.56, 0.84, 1.0, 0.84, 0.56, 0.22, 0];
+    const ROWS = ROW_OFF.length;
+    const loops = new Float32Array((ST + 1) * COLS * 3);
+    const Z = new THREE.Vector3(0, 0, 1);
+    for (let s = 0; s <= ST; s++) {
+      const u = s / ST;
+      const c = axis.getPointAt(u);
+      const T = axis.getTangentAt(u).normalize();
+      const N = new THREE.Vector3().crossVectors(T, Z);
+      if (N.lengthSq() < 1e-6) N.set(1, 0, 0);
+      N.normalize();
+      const B = new THREE.Vector3().crossVectors(T, N).normalize();
+      for (let k = 0; k < COLS; k++) {
+        const a = (k / COLS) * TAU;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const dx = N.x * ca + B.x * sa;
+        const dy = N.y * ca + B.y * sa;
+        const dz = N.z * ca + B.z * sa;
+        // 由轴心向外步进求与胃壁 SDF 的交点，再二分细化
+        let prevR = 0.02;
+        let prevD = stomachSdf(c.x + dx * prevR, c.y + dy * prevR, c.z + dz * prevR);
+        let rHit = -1;
+        for (let step = 1; step <= 64; step++) {
+          const r = 0.02 + 1.05 * (step / 64);
+          const d = stomachSdf(c.x + dx * r, c.y + dy * r, c.z + dz * r);
+          if (prevD < 0 && d >= 0) {
+            let lo = prevR, hi = r;
+            for (let it = 0; it < 12; it++) {
+              const mid = 0.5 * (lo + hi);
+              const dm = stomachSdf(c.x + dx * mid, c.y + dy * mid, c.z + dz * mid);
+              if (dm < 0) lo = mid; else hi = mid;
+            }
+            rHit = 0.5 * (lo + hi);
+            break;
+          }
+          prevR = r; prevD = d;
+        }
+        if (rHit < 0) rHit = 0.30;
+        const rr = rHit + 0.016; // 贴壁略外浮，避免与胃壁穿插
+        const o = (s * COLS + k) * 3;
+        loops[o] = c.x + dx * rr; loops[o + 1] = c.y + dy * rr; loops[o + 2] = c.z + dz * rr;
+      }
+    }
+    const pos = new Float32Array(ROWS * COLS * 3);
+    const wt = new Float32Array(ROWS * COLS);
+    const idx = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let k = 0; k < COLS; k++) wt[r * COLS + k] = ROW_W[r];
+      if (r < ROWS - 1) {
+        for (let k = 0; k < COLS; k++) {
+          const k1 = (k + 1) % COLS;
+          const a = r * COLS + k, b = r * COLS + k1, d = (r + 1) * COLS + k, e = (r + 1) * COLS + k1;
+          idx.push(a, b, e, a, e, d);
+        }
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aWeight', new THREE.BufferAttribute(wt, 1));
+    geo.setIndex(idx);
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0.10, -0.15, 0.03), 1.35);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color('#ffd9a6') }, uOpacity: { value: 0 } },
+      vertexShader: `attribute float aWeight; varying float vW;
+        void main() { vW = aWeight; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying float vW;
+        void main() {
+          float al = vW * uOpacity;
+          if (al < 0.002) discard;
+          gl_FragColor = vec4(uColor, al);
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const band = new THREE.Mesh(geo, mat);
+    band.name = 'peristaltic-wave';
+    band.frustumCulled = false;
+    band.renderOrder = 14;
+    group.add(band);
+    group.userData.stateRig = {
+      band, loops, mat, ST, COLS, ROWS, ROW_OFF, axis,
+    };
+  },
+  updateState(group, time, load = 0) {
+    const sr = group.userData && group.userData.stateRig;
+    if (!sr || !sr.loops) return;
+    const { band, loops, mat, ST, COLS, ROWS, ROW_OFF, axis } = sr;
+    const cycle = 7.0; // 7 秒一次完整蠕动（胃体 → 胃窦）
+    const uRaw = ((time / cycle) % 1 + 1) % 1;
+    const env = sstep(0.02, 0.16, uRaw) * (1 - sstep(0.84, 0.98, uRaw));
+    const pathLen = axis.getLength();
+    const pu = 0.07 + 0.80 * uRaw;
+    const posAttr = band.geometry.attributes.position;
+    const pos = posAttr.array;
+    for (let r = 0; r < ROWS; r++) {
+      // 带宽按世界尺寸约 ±0.05，换算成弧长参数 u
+      const ru = Math.max(0, Math.min(0.999, pu + (ROW_OFF[r] / pathLen)));
+      const f = ru * ST;
+      const i0 = Math.min(ST - 1, Math.floor(f));
+      const frac = f - i0;
+      const o0 = i0 * COLS * 3, o1 = (i0 + 1) * COLS * 3;
+      for (let k = 0; k < COLS; k++) {
+        const a = o0 + k * 3, b = o1 + k * 3;
+        const dst = (r * COLS + k) * 3;
+        pos[dst] = loops[a] + (loops[b] - loops[a]) * frac;
+        pos[dst + 1] = loops[a + 1] + (loops[b + 1] - loops[a + 1]) * frac;
+        pos[dst + 2] = loops[a + 2] + (loops[b + 2] - loops[a + 2]) * frac;
+      }
+    }
+    posAttr.needsUpdate = true;
+    const isClay = getOrganicDebugMode() === 'clay';
+    band.visible = !isClay && env > 0.01;
+    mat.uniforms.uOpacity.value = isClay ? 0 : env * (0.42 + 0.18 * load);
   },
 };
