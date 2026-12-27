@@ -2,24 +2,27 @@
 
 [English README](README.md) · 在线体验：<https://ryanbihai.github.io/organ-lab/>
 
-**26 个人体器官，100% 代码程序化生成，浏览器实时渲染。** 不下载任何模型、贴图或第三方素材——每个器官都由 SDF（有向距离场）+ Marching Tetrahedra 网格化、Catmull-Rom 扫掠管与顶点着色生成，统一为「半写实玩具解剖 / 哑光软胶」风格。
+**30 个程序化 3D 人体模型（26 个宏观器官 + 4 个微解剖与生理机制动态载体），100% 代码生成，浏览器实时渲染。** 不下载任何模型、贴图或第三方素材——由 SDF（有向距离场）+ Marching Tetrahedra 网格化、Catmull-Rom 扫掠管与顶点着色生成，配备 **Triplanar 11 类组织微纹理 + 光感次表面散射**，支持 **Vinyl 软胶科普风 ↔ Clinical 医学影棚湿润 PBR** 双风格实时切换及纯灰 **Clay** 素模审查模式。
 
 ![banner](docs/assets/banner.jpg)
 
 <p align="center">
-  <img src="docs/assets/showcase-4x3.gif" width="520" alt="Organ Lab 26 器官程序化 3D 展示" />
+  <img src="docs/assets/showcase-4x3.gif" width="560" alt="Organ Lab v2 30 模型程序化 3D 展示" />
 </p>
 <p align="center">
-  <strong>高清 1080p 宣传成片下载（带配乐）：</strong>
+  <strong>v1.1.0 历史高清宣传成片（带配乐）：</strong>
   <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-4x3-1440x1080.mp4">4:3 横屏 (1440×1080)</a> ·
   <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-3x4-1080x1440.mp4">3:4 竖屏 (1080×1440)</a> ·
   <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-1080x1920.mp4">9:16 竖屏 (1080×1920)</a>
 </p>
-<p align="center"><img src="docs/assets/demo-orbit.gif" width="320" alt="心脏 orbit 运镜 + 暖黄负荷发光" /></p>
+<p align="center"><img src="docs/assets/demo-orbit.gif" width="340" alt="新版心脏环绕搏动循环展示" /></p>
 
 ## 功能
 
-- **26 个器官**：大脑、眼、耳、鼻咽与咽喉、口腔与牙齿、甲状腺、颈动脉、心脏、肺、乳腺、食管、胃、肝、胆囊、胰腺、脾脏、淋巴结、肠道、肾、子宫、宫颈、膀胱、前列腺、脊柱、膝关节、股骨（骨骼），共约 299 万唯一三角面（每器官 2 万–25 万）。
+- **30 个程序化模型（共 ~3.1M 三角面）**：26 个宏观器官 + **4 个 P0 微解剖与机制动态载体**（`artery_cutaway` 动脉剖面、`blood_vessel` 微循环血细胞、`skin_block` 皮肤三层切块、`alveolus` 肺泡气体交换）。
+- **P1 生理/病理叠加层（零分块体积膨胀）**：点击底部 `#stateBar` 滑块（`0%–100%`）或 URL `?load=0.85` 即可把抽象体检指标具象化——**骨质疏松**（股骨 Ward's 三角骨小梁稀疏开窗）、**脂肪肝**（暖金赭石 3D FBM 大理石纹脂变）、**痛风**（膝关节放射状六方尿酸钠针晶星芒簇）、**右心 ↔ 双肺肺动脉高压**（同频同相脉动联动）。
+- **双风格 + Clay 素模审查模式**：顶栏一键或 `?style=vinyl|clinical` 实时切换温润软胶风 ↔ 医学影棚湿润 PBR，`?debug=clay` 剥离色彩专检轮廓与法线。
+- **按器官拆分 Int16 预烘焙分块**：`npm run prebake` 输出 25 个独立器官分块（首屏降至 ~1.4–2.3 MB，告别 50.5 MB 单体文件）。
 - **两种用法**：
   - *图鉴*：单器官查看 + 6 个经典视角（前面观 / 后面观 / 左前 45° / 右前 45° / 顶部观 / 特写）。
   - *竖屏视频机位* `hero` / `close`：按 1080×1920（9:16）求解——主体投影占画面 60–64%、中心落在纵向 41.5%，下方留给字幕（安全区 y ≥ 1490 px 无遮挡）。
@@ -35,7 +38,8 @@
 - **画质分档**：`?quality=high|balanced|low`（默认按 GPU 自动判定：软件渲染→`low`；集显→`balanced`：半分辨率 8 采样 AO + 4 样本确定性 TAA + 接触阴影 + 1024 阴影、像素比≤1.5 且持续掉帧时按 0.85 步进自适应降到 0.5×；独显 / Apple Silicon→`high`：全分辨率 16 采样 AO + 8 样本确定性 TAA + 接触阴影 + 2048 阴影）。`?dpr=` 固定像素比上限并关闭自适应；`?exposure=` / `?envi=` 可调曝光与环境反射强度。
 - **其他**：`?dpr=` 像素比上限、`setGender()` / `?gender=` 在图鉴左栏隐藏异性专属器官（乳腺/子宫/宫颈 ↔ 前列腺，默认全部显示）。
 
-<p align="center"><img src="docs/assets/features_row.jpg" width="720" alt="中文引线标注、扫描环、指定锚点标注" /></p>
+<p align="center"><img src="docs/assets/features_row.jpg" width="760" alt="Clay/Vinyl/Clinical 三连材质对比、P1 生理叠加层（骨质疏松/脂肪肝/痛风）与引线标注" /></p>
+<p align="center"><img src="docs/assets/fx_row.jpg" width="760" alt="4 个 P0 微解剖与机制载体：动脉剖面、微循环血细胞、皮肤三层切块、肺泡气体交换" /></p>
 
 ## 快速开始
 
@@ -64,6 +68,8 @@ npm run build       # 生产构建到 dist/（相对路径 base，可部署到�
 
 | 参数 | 取值 | 说明 |
 |---|---|---|
+| `style` | `vinyl` `clinical` | 切换软胶科普风 ↔ 医学影棚湿润 PBR |
+| `debug` | `clay` | 纯中性灰雕塑泥审查模式（专检轮廓、接缝与法线） |
 | `organ` | 器官 id（默认 `heart`） | 显示哪个器官 |
 | `view` | `front` `back` `left34` `right34` `top` `close` `hero` `adnexa` | 经典视角；`hero` 恒为竖屏机位；`close` / `adnexa`（子宫附件区局部特写）仅在 `portrait=1` 下表示竖屏预设，普通横屏下 `close` 仍是经典「特写」 |
 | `portrait` | `1` | 把页面变成居中的 9:16 舞台（任意窗口尺寸可预览） |
@@ -92,7 +98,18 @@ npm run build       # 生产构建到 dist/（相对路径 base，可部署到�
 | `setBackground('default' \| '#rrggbb')`、`setQuality('low' \| 'high')`、`setGender(...)` | 显示选项 |
 | `state()`、`stats()`、`details()`、`stage()`、`hideUI()`、`showUI()`、`setAutoRotate(bool)` | 状态查询与辅助 |
 
-## 26 个器官
+## 新增：4 个 P0 微解剖与机制载体
+
+浏览器端实时构建的动态确定性模型，专用于具象化抽象体检指标：
+
+| # | id | 名称 | 覆盖科普概念 | 锚点 |
+|---|---|---|---|---:|
+| 27 | `artery_cutaway` | 动脉剖面 | 血压 / 血管壁三层结构 / 血脂与血糖 | 8 |
+| 28 | `blood_vessel` | 微循环与血细胞 | 贫血 / 血氧运输 / 白细胞与血小板 | 8 |
+| 29 | `skin_block` | 皮肤三层切块 | 皮肤屏障 / 皮纹 / 毛囊皮脂与汗腺 | 9 |
+| 30 | `alveolus` | 肺泡气体交换 | 血氧交换 / 毛细血管网篮 / 肺动脉高压 | 8 |
+
+## 26 个宏观器官
 
 | # | id | 名称 | 关键结构 | 三角面 | 锚点 |
 |---|---|---|---|---:|---:|

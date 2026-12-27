@@ -6,9 +6,9 @@
 [![Assets: CC BY 4.0](https://img.shields.io/badge/models%20%26%20docs-CC%20BY%204.0-lightgrey.svg)](LICENSE-ASSETS.md)
 [![three.js](https://img.shields.io/badge/three.js-r187-black?logo=threedotjs&logoColor=white)](https://threejs.org/)
 
-**26 human organs. Zero `.glb` files. Zero textures. 100% procedural code in the browser.**
+**30 procedural 3D models (26 macro organs + 4 micro-anatomy carriers). Zero `.glb` files. Zero image textures. 100% math in the browser.**
 
-Every organ in Organ Lab is generated purely from math—signed distance fields (SDF) meshed with marching tetrahedra, Catmull-Rom swept tubes, and vertex painting—rendered in a unified, approachable matte **"soft-vinyl toy anatomy"** aesthetic.
+Every model in Organ Lab is generated purely from code—signed distance fields (SDF) meshed with marching tetrahedra, Catmull-Rom swept tubes, and vertex painting—rendered with **Triplanar 11-tissue PBR textures**, **light-aware subsurface scattering**, and live switching between **"Vinyl"** (friendly soft-vinyl anatomy) and **"Clinical"** (wet studio PBR) plus a pure neutral **"Clay"** debug mode.
 
 > **Live Demo (`EN` / `中文`):** <https://ryanbihai.github.io/organ-lab/?lang=en> · **中文文档:** [README.zh-CN.md](README.zh-CN.md)
 
@@ -20,23 +20,24 @@ Every organ in Organ Lab is generated purely from math—signed distance fields 
 
 Medical 3D assets are usually either hyper-realistic (intimidating for general education), heavy to bundle, or locked behind restrictive licenses. Organ Lab solves this with code:
 
-- **100% Procedural (~3.0M triangles)** — 26 organs (`20k`–`247k` triangles each) built via `organKit.js`, with a pre-baked binary (`organs.bin`, 50.5 MB) for instant loading and automatic Web Worker fallback.
-- **Friendly, Non-Alarmist Visual Language** — Matte coral/clay tones with per-tissue micro-normal / roughness detail and soft studio reflections, plus a warm educational **Load / Risk Layer** (`setLoad(0..1)`) and mechanism animations (`beat`, `flow`, `supply`, `smoke`, `scanSweep`)—intentionally avoiding graphic lesions or alarm red.
-- **212 Queryable Anatomy Anchors** — `getAnchors()` returns exact 2D screen coordinates, 3D world positions, and ray-cast occlusion status, plus auto-laid-out leader-line labels (`?labels=1`).
-- **Deterministic Timeline (`seek(t)`)** — Zero randomness. Every heartbeat, particle, scan ring, and camera move is a pure function of `t`, making frame-accurate video rendering and byte-identical snapshots effortless.
-- **AAA PBR Pipeline** — Per-tissue procedural **normal + roughness maps** on every `MeshPhysicalMaterial`, HDR studio IBL (PMREM), **TAA** (depth reprojection + variance clipping; deterministic multi-jitter accumulation for exports), **screen-space contact shadows**, N8AO, soft mipmapped bloom, **ACES Filmic tone mapping** with a subtle film grade, and a transparent-canvas CSS backdrop so cream / `#fef7e4` / RGBA transparency stay exact.
+- **100% Procedural (~3.1M triangles)** — 26 macro organs + 4 dynamic micro-anatomy carriers (`artery_cutaway`, `blood_vessel`, `skin_block`, `alveolus`), pre-baked into **25 split Int16 binary chunks** (`public/organ-lab/prebaked/organs/<id>.bin`, ~1.4–2.3 MB per organ) with automatic Web Worker fallback.
+- **Friendly, Non-Alarmist Physiology States (P1 Overlays)** — Drag the interactive `#stateBar` slider (`0%–100%`) to visualize abstract clinical concepts without graphic lesions: **Osteoporosis** (Ward's triangle trabecular window on `bone`), **Fatty Liver** (diffuse marbled steatosis tone on `liver`), **Gout** (radiating MSU urate crystal rosettes on `joint`), and **Right Heart ⇄ Pulmonary Hypertension** (phase-locked pulsatile coupling between `heart` and `lungs`).
+- **Dual Styles + Clay Debug Mode** — Live switch between `Vinyl` (`?style=vinyl`) and `Clinical` (`?style=clinical`) using **Triplanar 11-tissue micro-texture DNAs** + SDF-baked thickness/curvature `aBio` SSS, plus neutral `?debug=clay` sculpting inspection.
+- **245 Queryable Anatomy Anchors** — `getAnchors()` returns exact 2D screen coordinates, 3D world positions, and ray-cast occlusion status, plus auto-laid-out leader-line labels (`?labels=1`).
+- **Deterministic Timeline (`seek(t)`)** — Zero randomness. Every heartbeat, particle, scan ring, state transition, and camera move is a pure function of `t`, making frame-accurate video rendering and byte-identical snapshots effortless.
+- **AAA PBR Pipeline** — Object-space Triplanar RGBA micro-normal/roughness/septum maps (zero UV stretching), HDR studio IBL (PMREM), **TAA** (depth reprojection + variance clipping; deterministic multi-jitter accumulation for exports), **12-step screen-space contact shadows**, N8AO, soft mipmapped bloom, **ACES Filmic tone mapping**, balanced 4-point warm/cool studio lighting, and a transparent-canvas CSS backdrop so cream / `#fef7e4` / RGBA transparency stay exact.
 
 <p align="center">
-  <img src="docs/assets/showcase-4x3.gif" width="520" alt="Organ Lab 26-organ procedural 3D showcase" />
+  <img src="docs/assets/showcase-4x3.gif" width="560" alt="Organ Lab v2 30-model procedural 3D showcase" />
 </p>
 <p align="center">
-  <strong>Full 1080p Showcase Videos (with music):</strong>
+  <strong>Previous v1.1.0 1080p Showcase Videos (with music):</strong>
   <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-4x3-1440x1080.mp4">4:3 Landscape (1440×1080)</a> ·
   <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-3x4-1080x1440.mp4">3:4 Portrait (1080×1440)</a> ·
   <a href="https://github.com/ryanbihai/organ-lab/releases/download/v1.1.0/organ-lab-showcase-1080x1920.mp4">9:16 Vertical (1080×1920)</a>
 </p>
 <p align="center">
-  <img src="docs/assets/demo-orbit.gif" width="300" alt="Heart in orbit shot with warm load glow" />
+  <img src="docs/assets/demo-orbit.gif" width="340" alt="Heart smooth orbit loop in Organ Lab v2" />
 </p>
 
 ---
@@ -48,10 +49,10 @@ Medical 3D assets are usually either hyper-realistic (intimidating for general e
 3. **Procedural SDF Reference Kit** — Learn or reuse `src/organ-lab/lib/organKit.js` (`sdfMesh`, `addSweep`, `addCap`, `addTorus`, `paint`) to build organic Three.js geometry without external modeling pipelines.
 
 <p align="center">
-  <img src="docs/assets/features_row.jpg" width="720" alt="Leader-line labels, scan ring, and subset anchors" />
+  <img src="docs/assets/features_row.jpg" width="760" alt="Clay/Vinyl/Clinical wipe, P1 physiology overlays (osteoporosis, steatosis, gout), and ray-cast anchor labels" />
 </p>
 <p align="center">
-  <img src="docs/assets/fx_row.jpg" width="720" alt="Load glow and mechanism effects across organs" />
+  <img src="docs/assets/fx_row.jpg" width="760" alt="Four P0 micro-anatomy & physiology carriers: artery cutaway, capillary, skin block, and alveolus" />
 </p>
 
 ---
@@ -82,7 +83,26 @@ npm run build       # production build into dist/ (relative base, works on any s
 
 ---
 
-## 🫀 The 26 Organs
+## 🧬 New: 4 P0 Micro-Anatomy & Mechanism Carriers
+
+Built as dynamic, deterministic procedural rigs (rendered live in the browser) to visualize abstract clinical indicators:
+
+| # | id | Name | 名称 | Explains | Anchors |
+|---|---|---|---|---|---:|
+| 27 | `artery_cutaway` | Artery Cutaway | 动脉剖面 | Blood pressure, arterial wall layers, lipids & glucose | 8 |
+| 28 | `blood_vessel` | Capillary & Blood Cells | 微循环与血细胞 | Anemia, RBC oxygen transport, leukocytes & platelets | 8 |
+| 29 | `skin_block` | Skin 3-Layer Block | 皮肤三层切块 | Barrier integrity, Langer lines, follicle, sweat/sebaceous glands | 9 |
+| 30 | `alveolus` | Alveolus Gas Exchange | 肺泡气体交换 | O₂/CO₂ exchange, capillary basket, pulmonary hypertension | 8 |
+
+**Plus 4 P1 Physiology State Overlays** (zero prebaked chunk bloat — toggle via `#stateBar` or `?load=0.85`):
+- `bone` → **Osteoporosis**: recessed Ward's triangle cancellous trabeculae window
+- `liver` → **Fatty Liver**: diffuse 3D FBM golden-ochre steatosis marbling (gallbladder & vessels color-masked)
+- `joint` → **Gout**: radiating hexagonal MSU urate crystal rosettes with feathered synovial halos
+- `heart` ⇄ `lungs` → **Right Heart – Pulmonary HTN Coupling**: phase-locked pressure waves via `phCoupling.js`
+
+---
+
+## 🫀 The 26 Macro Organs
 
 | # | id | Organ | 名称 | Triangles | Anchors |
 |---|---|---|---:|---:|---:|
@@ -123,6 +143,8 @@ npm run build       # production build into dist/ (relative base, works on any s
 
 | Param | Values | Meaning |
 |---|---|---|
+| `style` | `vinyl` `clinical` | Switch between soft-vinyl educational look and wet clinical studio PBR |
+| `debug` | `clay` | Pure neutral clay sculpting inspection mode (strips color/sheen/clearcoat) |
 | `lang` | `en` `zh` | Force UI language (`en` / `zh`); defaults to browser language |
 | `organ` | organ id (default `heart`) | Which organ to display |
 | `view` | `front` `back` `left34` `right34` `top` `close` `hero` `adnexa` | Classic camera views; `hero` = portrait hero preset; `close` = portrait close-up only when `portrait=1` |
@@ -244,4 +266,4 @@ Educational and creative visualization only—stylized approximations, **not** a
 
 ## 中文简介
 
-18 个器官全部由代码程序化生成（SDF + Marching Tetrahedra + 扫掠管 + 顶点着色），浏览器实时渲染：单器官图鉴（支持 `EN / 中文` 切换）、竖屏 `hero/close` 视频机位、145 个中文解剖锚点与引线标注、负荷预警视觉层（暖黄发光 + 血流/心跳/脑供血/烟尘/扫描环动效，不表现病灶）、确定性 `seek(t)` 时间轴、运镜预设、透明底与 1080×1920 / 2160×3840 底图与序列帧导出、HRA 病种 → 器官映射表。完整中文文档见 [README.zh-CN.md](README.zh-CN.md)，参与贡献见 [CONTRIBUTING.md](CONTRIBUTING.md)。本项目仅用于科普与创意可视化，不构成医疗建议。
+30 个程序化 3D 模型（26 个宏观器官 + 4 个微解剖与机制动态载体，共 245 个可查询解剖锚点）全部由代码生成（SDF + Marching Tetrahedra + 扫掠管 + 顶点着色），浏览器实时渲染：Triplanar 11 类组织微纹理与真光感 SSS、支持 **Vinyl 软胶风 ↔ Clinical 临床影棚 PBR** 双风格及纯灰 **Clay** 素模审查模式、按器官拆分的 Int16 预烘焙分块（首屏 ~1.4–2.3 MB）、P1 生理状态滑块（骨质疏松骨小梁开窗 / 脂肪肝暖金赭石大理石纹 / 膝关节痛风星芒针晶 / 右心↔双肺肺动脉高压同相联动）、确定性 `seek(t)` 时间轴、透明底与 4K 导出。完整中文文档见 [README.zh-CN.md](README.zh-CN.md)，参与贡献见 [CONTRIBUTING.md](CONTRIBUTING.md)。本项目仅用于科普与创意可视化，不构成医疗建议。
