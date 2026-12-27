@@ -447,9 +447,11 @@ varying vec3 vOrgZ;`)
   normal = normalize(normal + dView * nStrength);
 }`);
 
-    // 4) 清漆法线随湿润度柔和贴合（湿膜更平、干膜略随颗粒）
+    // 4) 清漆法线随湿润度柔和贴合（湿膜更平、干膜略随颗粒）；守卫 USE_CLEARCOAT 防止无 clearcoat 材质报未声明变量
     f = f.replace('#include <clearcoat_normal_fragment_begin>', /* glsl */`#include <clearcoat_normal_fragment_begin>
-  clearcoatNormal = normalize(mix(clearcoatNormal, normal, mix(0.45 - 0.25 * ogWet, 0.16, uStyleClinical)));`);
+  #ifdef USE_CLEARCOAT
+    clearcoatNormal = normalize(mix(clearcoatNormal, normal, mix(0.45 - 0.25 * ogWet, 0.16, uStyleClinical)));
+  #endif`);
 
     f = f.replace('#include <lights_physical_fragment>', patchedLightsPhysicalChunk());
     f = f.replace('#include <lights_fragment_maps>', patchedLightsMapsChunk());

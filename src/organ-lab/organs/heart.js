@@ -1,5 +1,8 @@
-// 05 心脏 · 复用心脏试点模型（风格 A）
+// 05 心脏 · 复用心脏试点模型（风格 A）+ P1 肺动脉干高压脉动环叠加
+import * as THREE from 'three';
 import { buildHeart } from '../heart/heartModel.js';
+import { enhanceOrganicMat } from '../lib/organMaterial.js';
+import { beatWave } from '../effects.js';
 
 export default {
   id: 'heart',
@@ -20,5 +23,36 @@ export default {
   build() {
     const { group } = buildHeart('A');
     return group;
+  },
+  // P1 生理叠加层：肺动脉高压（肺动脉干外周温和琥珀压力波环，随心率脉动）
+  initStateRig(group) {
+    const rig = new THREE.Group();
+    rig.name = 'ph-pressure-rings';
+    rig.visible = false;
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: '#ffbe62', roughness: 0.40, clearcoat: 0.30, transparent: true, opacity: 0.72,
+    });
+    enhanceOrganicMat(mat, 'fat');
+    const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.026, 10, 32), mat);
+    r1.position.set(0.24, 0.98, 0.46);
+    r1.rotation.set(1.20, 0.28, 0.18);
+    const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.018, 10, 32), mat);
+    r2.position.set(0.24, 1.16, 0.42);
+    r2.rotation.set(1.20, 0.28, 0.18);
+    rig.add(r1, r2);
+    group.add(rig);
+    group.userData.stateRig = { rig, r1, r2 };
+  },
+  updateState(group, time, load = 0) {
+    const sr = group.userData && group.userData.stateRig;
+    if (!sr) return;
+    const { rig, r1, r2 } = sr;
+    if (load < 0.05) { rig.visible = false; return; }
+    rig.visible = true;
+    const w = beatWave(time, 66 + 46 * load);
+    const s1 = 0.95 + (0.28 * load) * w;
+    const s2 = 0.98 + (0.36 * load) * beatWave(time - 0.14, 66 + 46 * load);
+    r1.scale.set(s1, s1, 1);
+    r2.scale.set(s2, s2, 1);
   },
 };

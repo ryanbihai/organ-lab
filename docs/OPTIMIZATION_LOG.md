@@ -44,3 +44,60 @@
   - `exports/review/wave2_r3/compare_lungs.jpg` · `sheet_lungs.jpg`
 - 全 26 器官（含运行时 Canvas 虹膜 `eye`）冒烟图鉴总览：
   - `exports/review/all26_smoke/sheet_all26.jpg`
+
+
+---
+
+## P0 Micro-Anatomy & Physiology Carriers（2026-12-27）
+
+按照“权威图谱调研 → 详细建模提示词规范（[P0_MICRO_SPEC.md](P0_MICRO_SPEC.md)）→ 程序化实现 → 多轮独立 Critic 盲审”流程，新增 **`micro`（微解剖与机制）** 分区及 4 个高复用动态载体（图鉴总数 `26 → 30`）：
+
+- **`artery_cutaway`（动脉剖面与管腔）**：`src/organ-lab/organs/artery_cutaway.js` — 阶梯洋葱剖面（外膜 + 2–3 级分支滋养血管网 / 厚实中膜平滑肌 / 纤薄波纹内外弹力膜 / 内膜内皮）+ 双凹红细胞流 + `load` 驱动血压搏动与温和琥珀脂质垫/代谢微粒
+- **`blood_vessel`（微循环与血细胞）**：`src/organ-lab/organs/blood_vessel.js` — 通长双层内皮-基底膜剖窗管 + 背面网状纤维 + 严格贴附背壁的扁平周细胞 + 双凹红细胞/氧球/平滑白细胞（强制避让防穿模）/血小板 + `load` 驱动贫血稀疏苍白化
+- **`skin_block`（皮肤三层切块）**：`src/organ-lab/organs/skin_block.js` — OpenStax Fig 5.2 比例立体切片（表皮各向异性皮纹 + 毛囊漏斗口 + 汗孔微凹 / 真皮乳头咬合与曲线血管袢 / 梨形毛球与连续主毛干 / 皮脂腺 / 立毛肌 / 汗腺贯通顶面 / 帕西尼小体 / 不规则皮下脂肪小叶与纤维隔膜）+ `load` 驱动屏障刺激信号粒子
+- **`alveolus`（肺泡气体交换）**：`src/organ-lab/organs/alveolus.js` — 细支气管与淡灰蓝 C 型软骨半环 + 葡萄簇完整左肺泡囊（15 条蓝→紫→红曲面贴合毛细血管网篮）+ 薄壁蜂窝剖面右肺泡囊与Ⅱ型肺泡细胞 + 腔内 O₂/CO₂ 双向扩散 + `load` 驱动肺动脉高压收紧
+
+### 核心管线改进
+- `src/organ-lab/lib/organMaterial.js`：为 `clearcoatNormal` 增加 `#ifdef USE_CLEARCOAT` 守卫，支持无 clearcoat 的动态粒子材质安全接入 `enhanceOrganicMat`（彻底修复动态 `InstancedMesh` 在 `Clay` 审查模式下的杂色泄露）。
+- `src/organ-lab/organs/index.js`、`src/organ-lab/main.js`、`src/organ-lab/lab.css`、`index.html`：新增 `category: 'micro'` 左侧栏分组与中英文切换、支持 `meta.dynamic` 与 `meta.update(group, time, load)` 确定性钩子、`countTris()` 支持 `InstancedMesh`、顶栏计数更新为 `XX / 30`。
+- `scripts/prebake_organs.mjs`：将 4 个动态微解剖载体加入 `SKIP`（与 `eye` 一致，由主线程实时构建以保留动态实例）。
+
+### 独立 Critic 盲审得分轨迹（`p0_r2 → p0_r4 → p0_r5`）
+| 载体 | `p0_r2` | `p0_r4` | `p0_r5` | Tris / Build | `top_cs` | `back_cs` | `close_hi` | AF |
+|---|---:|---:|---:|---|---:|---:|---:|---|
+| `artery_cutaway` | 1.87 (AF) | 2.25 | **2.32** | 81,816 / 615 ms | 39.8 | 35.9 | 0.0000 | **0 AF** |
+| `blood_vessel` | 1.50 (AF) | 2.33 | **2.47** | 41,136 / 78 ms | 39.7 | 29.3 | 0.0000 | **0 AF** |
+| `skin_block` | 1.72 (AF) | 1.95 (AF) | **2.38** | 65,736 / 167 ms | 32.6 | 34.0 | 0.0000 | **0 AF** |
+| `alveolus` | 1.47 (AF) | 1.95 (AF) | **2.27** | 90,436 / 1,127 ms | 29.7 | 30.7 | 0.0000 | **0 AF** |
+
+- 平均分：`1.64 → 2.12 → 2.36 (+0.72)`；4/4 Clay 纯净无泄色；28/28 视图 `contrastStd ≥ 29.3`；**0 Console Error / 0 AF**。
+- 生产构建：`npm run build` 成功（927ms）。
+- 本地渲染图板（git-ignored）：`exports/review/p0_r5/sheet_*.jpg`、`exports/review/p0_states/sheet_p0_states.jpg`。
+
+### 后续 P1 精修 Backlog
+- `artery_cutaway`：缩短 IEL/EEL 轴向阶梯外露长度（避免视觉误判为壁厚偏宽）、柔化中膜斜向色带过渡。
+- `blood_vessel`：合并管腔粒子/细胞实例化压低 draw call，微增两端切面分界环对比。
+- `skin_block`：方块 12 条棱微倒角、柔化背面竖向微血管线。
+- `alveolus`：进一步平滑背面肺泡上肩轻微折面、削薄右剖面切壁厚并优化构建耗时至 `≤ 500 ms`。
+
+
+---
+
+## P0 `p0_r6` 精修签收 + P1 生理叠加层（2026-12-27）
+
+### 1. P0 四大载体 `p0_r6` 最终盲审结果（正式冻结基线）
+| 载体 | `p0_r2` | `p0_r5` | `p0_r6` | `tris` / `top_cs` / `back_cs` | AF | 签收 |
+|---|---:|---:|---:|---|---|---|
+| `artery_cutaway` | 1.87 (AF) | 2.32 | **2.50** | 84,696 / 39.8 / 35.9 | 0 | ✅ 达标签收 |
+| `blood_vessel` | 1.50 (AF) | 2.47 | **2.50** | 42,096 / 39.7 / 30.0 | 0 | ✅ 达标签收 |
+| `skin_block` | 1.72 (AF) | 2.38 | **2.38** | 65,736 / 32.6 / 34.0 | 0 | ✅ 基线签收 |
+| `alveolus` | 1.47 (AF) | 2.27 | **2.33** | 85,488 / 29.8 / 30.7 | 0 | ✅ 基线签收 |
+
+- **全局硬门槛**：0 报错、0 AF、4/4 Clay 纯净无泄色、28/28 视图 `contrastStd ≥ 29.8`、`highlightShare ≤ 0.005`。
+
+### 2. P1 生理/病理叠加层（复用现有 5 个预烘焙器官，零体积膨胀）
+新增通用 `meta.initStateRig(group)` + `meta.updateState(group, time, load)` 钩子（`src/organ-lab/main.js`），静态几何保持 v2 分块 `.bin` 秒开，叠加层仅在 `load > 0.05` 时确定性显示并接入 `enhanceOrganicMat`（Clay 模式下 100% 纯灰）：
+- **`bone`（骨质疏松）**：股骨颈/头椭圆皮质开窗 + 44 根应力轨迹海绵骨小梁（`load` 越高越稀疏、越细）。
+- **`liver`（脂肪肝）**：膈面 52 颗互质随机散点琥珀金脂滴渐进浮现（修复早期对角珠串）。
+- **`joint`（痛风/高尿酸）**：内外侧半月板前隙 30 枚半透明琥珀尿酸钠针状结晶簇。
+- **`heart` & `lungs`（肺动脉高压）**：肺动脉干与双侧肺门前缘脉冲式温和琥珀压力波环。

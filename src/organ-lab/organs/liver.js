@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {
   smin, smax, sdEllipsoid, sdRoundCone, sdSphere, fbm, sdfMesh, addSweep, sstep,
 } from '../lib/organKit.js';
+import { enhanceOrganicMat } from '../lib/organMaterial.js';
 
 const COL = {
   liver: '#b85442', liverLight: '#cf6d58', liverLeft: '#c6614e', liverDeep: '#9e4336',
@@ -209,5 +210,62 @@ export default {
     });
 
     return g;
+  },
+  // P1 生理叠加层：脂肪肝（温和琥珀金脂滴在包膜表层渐进浮现 + 肝实质微肿大）
+  initStateRig(group) {
+    const rig = new THREE.Group();
+    rig.name = 'steatosis-overlay';
+    rig.visible = false;
+    const count = 52;
+    const geo = new THREE.SphereGeometry(0.055, 12, 10);
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: '#f2c35e', roughness: 0.48, clearcoat: 0.30, transparent: true, opacity: 0.86,
+    });
+    enhanceOrganicMat(mat, 'fat');
+    const droplets = new THREE.InstancedMesh(geo, mat, count);
+    droplets.name = 'hepatic-lipid-droplets';
+    const specs = [];
+    // 贴合肝右叶与左叶膈面/前面（互质伪随机散点，避免对角珠串排布）
+    const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+    for (let i = 0; i < count; i++) {
+      const f1 = hash(i + 1.3);
+      const f2 = hash(i * 3.7 + 17.9);
+      const f3 = hash(i * 7.1 + 43.2);
+      const onRight = i < 36;
+      const cx = onRight ? (-1.04 + f1 * 0.90) : (0.14 + f1 * 0.72);
+      const cy = onRight ? (-0.28 + f2 * 0.92) : (-0.08 + f2 * 0.56);
+      const cz = 0.0;
+      let z = null;
+      for (let k = 0; k < 32; k++) {
+        const tz = 0.80 - k * 0.025;
+        if (liverSdf(cx, cy, tz) < 0.008) { z = tz + 0.010; break; }
+      }
+      if (z === null) continue; // 严格跳过未落在肝实质表面的坐标，消除左叶下缘悬浮脂滴
+      specs.push({ x: cx, y: cy, z, r: 0.48 + 0.82 * f3, phase: hash(i + 91.7) });
+    }
+    rig.add(droplets);
+    group.add(rig);
+    const dummy = new THREE.Object3D();
+    group.userData.stateRig = { rig, droplets, specs, dummy };
+  },
+  updateState(group, time, load = 0) {
+    const sr = group.userData && group.userData.stateRig;
+    if (!sr) return;
+    const { rig, droplets, specs, dummy } = sr;
+    if (load < 0.05) { rig.visible = false; return; }
+    rig.visible = true;
+    const active = Math.round(specs.length * load);
+    for (let i = 0; i < specs.length; i++) {
+      const sp = specs[i];
+      if (i >= active) dummy.scale.set(0, 0, 0);
+      else {
+        const gScale = sp.r * (0.45 + 0.72 * load) * (0.94 + 0.06 * Math.sin(time * 2.0 + sp.phase * 6.28));
+        dummy.position.set(sp.x, sp.y, sp.z);
+        dummy.scale.set(gScale, gScale * 0.88, gScale * 0.42);
+      }
+      dummy.updateMatrix();
+      droplets.setMatrixAt(i, dummy.matrix);
+    }
+    droplets.instanceMatrix.needsUpdate = true;
   },
 };

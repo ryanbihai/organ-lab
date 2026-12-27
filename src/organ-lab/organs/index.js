@@ -25,11 +25,16 @@ import prostate from './prostate.js';
 import spine from './spine.js';
 import joint from './joint.js';
 import bone from './bone.js';
+import artery_cutaway from './artery_cutaway.js';
+import blood_vessel from './blood_vessel.js';
+import skin_block from './skin_block.js';
+import alveolus from './alveolus.js';
 
 export const ORGANS = [
   brain, eye, ear, nasopharynx, oral, thyroid, carotid, heart, lungs, breast, esophagus,
   stomach, liver, gallbladder, pancreas, spleen, lymph, intestine, kidney, uterus, cervix,
   bladder, prostate, spine, joint, bone,
+  artery_cutaway, blood_vessel, skin_block, alveolus,
 ];
 export const ORGAN_MAP = Object.fromEntries(ORGANS.map((o) => [o.id, o]));
 

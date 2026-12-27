@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {
   smin, smax, sdSphere, sdEllipsoid, sdRoundCone, fbm, sstep, marchTetrahedra, paint, clayMat,
 } from '../lib/organKit.js';
+import { enhanceOrganicMat } from '../lib/organMaterial.js';
 
 const COL = {
   bone: '#f2e8d3', boneHi: '#f8f1e2', boneMeta: '#efdcc0', epi: '#eccfa2',
@@ -190,5 +191,82 @@ export default {
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'femur';
     g.add(mesh);
     return g;
+  },
+  // P1 生理叠加层：骨质疏松（股骨头/颈前开窗，展示 3D 海绵骨小梁孔隙度随 load 稀疏变细）
+  initStateRig(group) {
+    const rig = new THREE.Group();
+    rig.name = 'osteoporosis-window';
+    rig.visible = false;
+    // 嵌于股骨颈/头交界前侧的椭圆观察窗（深暖骨髓腔背景 + 骨皮质圆润包边）
+    const rimGeo = new THREE.TorusGeometry(0.145, 0.018, 12, 32);
+    rimGeo.scale(1.22, 0.86, 0.55);
+    const rimMat = new THREE.MeshPhysicalMaterial({ color: '#ead5b4', roughness: 0.58, clearcoat: 0.22 });
+    enhanceOrganicMat(rimMat, 'bone');
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.position.set(-0.18, 0.90, 0.148);
+    rim.rotation.set(-0.08, -0.18, -0.56);
+    rig.add(rim);
+
+    const backingGeo = new THREE.CircleGeometry(0.142, 28);
+    backingGeo.scale(1.20, 0.84, 1.0);
+    const backMat = new THREE.MeshPhysicalMaterial({ color: '#9f6a52', roughness: 0.72, clearcoat: 0.12 });
+    enhanceOrganicMat(backMat, 'tissue');
+    const back = new THREE.Mesh(backingGeo, backMat);
+    back.position.set(-0.18, 0.90, 0.132);
+    back.rotation.set(-0.08, -0.18, -0.56);
+    rig.add(back);
+
+    // 44 根应力轨迹海绵骨小梁（InstancedMesh）
+    const count = 44;
+    const strutGeo = new THREE.CylinderGeometry(0.010, 0.010, 0.14, 8);
+    const strutMat = new THREE.MeshPhysicalMaterial({ color: '#f6ebd2', roughness: 0.52, clearcoat: 0.24 });
+    enhanceOrganicMat(strutMat, 'bone');
+    const struts = new THREE.InstancedMesh(strutGeo, strutMat, count);
+    struts.name = 'trabeculae-lattice';
+    const specs = [];
+    for (let i = 0; i < count; i++) {
+      const a = ((i * 0.6180339) % 1) * Math.PI * 2;
+      const r = Math.sqrt(((i * 0.381966) % 1)) * 0.115;
+      specs.push({
+        x: Math.cos(a) * r * 1.15,
+        y: Math.sin(a) * r * 0.78,
+        z: 0.008 + ((i % 3) - 1) * 0.006,
+        rotZ: (i % 2 === 0 ? 0.55 : -0.68) + ((i * 0.73) % 1 - 0.5) * 0.45,
+        len: 0.65 + ((i * 0.41) % 1) * 0.70,
+        keepOrder: (i * 0.61803) % 1,
+      });
+    }
+    const holder = new THREE.Group();
+    holder.position.set(-0.18, 0.90, 0.142);
+    holder.rotation.set(-0.08, -0.18, -0.56);
+    holder.add(struts);
+    rig.add(holder);
+
+    group.add(rig);
+    const dummy = new THREE.Object3D();
+    group.userData.stateRig = { rig, struts, specs, dummy };
+  },
+  updateState(group, time, load = 0) {
+    const sr = group.userData && group.userData.stateRig;
+    if (!sr) return;
+    const { rig, struts, specs, dummy } = sr;
+    if (load < 0.05) { rig.visible = false; return; }
+    rig.visible = true;
+    // load 越高：骨小梁保留比例越低（稀疏化），且单根直径越细（脆化）
+    const density = Math.max(0.28, 1.0 - 0.68 * load);
+    const thick = Math.max(0.42, 1.15 - 0.72 * load);
+    for (let i = 0; i < specs.length; i++) {
+      const sp = specs[i];
+      if (sp.keepOrder > density) {
+        dummy.scale.set(0, 0, 0);
+      } else {
+        dummy.position.set(sp.x, sp.y, sp.z);
+        dummy.rotation.set(0, 0, sp.rotZ);
+        dummy.scale.set(thick, sp.len, thick);
+      }
+      dummy.updateMatrix();
+      struts.setMatrixAt(i, dummy.matrix);
+    }
+    struts.instanceMatrix.needsUpdate = true;
   },
 };

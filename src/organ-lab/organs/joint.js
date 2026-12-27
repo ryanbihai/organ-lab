@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {
   smin, smax, sdSphere, sdEllipsoid, sdRoundCone, fbm, sdfMesh, addSweep, addSphere, sstep,
 } from '../lib/organKit.js';
+import { enhanceOrganicMat } from '../lib/organMaterial.js';
 
 const COL = {
   bone: '#f2e8d3', boneHi: '#f8f1e2', epi: '#eccfa2', fibula: '#f4ebd8', fibulaHi: '#fbf5e8',
@@ -174,5 +175,62 @@ export default {
     });
 
     return g;
+  },
+  // P1 生理叠加层：高尿酸/痛风（内外侧半月板间隙析出半透明尿酸钠针状结晶簇）
+  initStateRig(group) {
+    const rig = new THREE.Group();
+    rig.name = 'gout-crystals';
+    rig.visible = false;
+    const count = 30;
+    const geo = new THREE.ConeGeometry(0.020, 0.21, 6);
+    geo.translate(0, 0.10, 0);
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: '#fae4a8', roughness: 0.26, clearcoat: 0.68, clearcoatRoughness: 0.20,
+      transparent: true, opacity: 0.92,
+    });
+    enhanceOrganicMat(mat, 'gloss');
+    const crystals = new THREE.InstancedMesh(geo, mat, count);
+    crystals.name = 'urate-needles';
+    const specs = [];
+    const centers = [[-0.31, -0.35, 0.25], [0.29, -0.35, 0.25], [-0.02, -0.36, 0.27]];
+    const h = (n) => { const s = Math.sin(n * 91.7 + 13.3) * 43758.5453; return s - Math.floor(s); };
+    for (let i = 0; i < count; i++) {
+      const c = centers[i % centers.length];
+      const f1 = h(i + 2.1), f2 = h(i * 3.1 + 7.4), f3 = h(i * 5.7 + 19.2);
+      specs.push({
+        x: c[0] + (f1 - 0.5) * 0.12,
+        y: c[1] + (f2 - 0.5) * 0.06,
+        z: c[2] + (f3 - 0.5) * 0.04,
+        rx: 0.35 + (f2 - 0.5) * 1.1,
+        ry: (f1 - 0.5) * 1.4,
+        rz: ((i % 5) - 2) * 0.55,
+        len: 0.60 + 0.72 * f3,
+      });
+    }
+    rig.add(crystals);
+    group.add(rig);
+    const dummy = new THREE.Object3D();
+    group.userData.stateRig = { rig, crystals, specs, dummy };
+  },
+  updateState(group, time, load = 0) {
+    const sr = group.userData && group.userData.stateRig;
+    if (!sr) return;
+    const { rig, crystals, specs, dummy } = sr;
+    if (load < 0.05) { rig.visible = false; return; }
+    rig.visible = true;
+    const active = Math.round(specs.length * load);
+    for (let i = 0; i < specs.length; i++) {
+      const sp = specs[i];
+      if (i >= active) dummy.scale.set(0, 0, 0);
+      else {
+        const s = sp.len * (0.45 + 0.65 * load);
+        dummy.position.set(sp.x, sp.y, sp.z);
+        dummy.rotation.set(sp.rx, sp.ry, sp.rz);
+        dummy.scale.set(0.85, s, 0.85);
+      }
+      dummy.updateMatrix();
+      crystals.setMatrixAt(i, dummy.matrix);
+    }
+    crystals.instanceMatrix.needsUpdate = true;
   },
 };

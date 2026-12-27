@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {
   smin, smax, sdEllipsoid, sdRoundCone, fbm, sdfMesh, addSweep, addSphere, sstep, paint, clayMat, solidMat,
 } from '../lib/organKit.js';
+import { enhanceOrganicMat } from '../lib/organMaterial.js';
 
 const COL = {
   lungBase: '#db8672', lungLight: '#e89b87', lungLower: '#d07a67',
@@ -232,5 +233,34 @@ export default {
     }
 
     return g;
+  },
+  // P1 生理叠加层：肺动脉高压（双侧肺门肺动脉周围温和琥珀张力波环）
+  initStateRig(group) {
+    const rig = new THREE.Group();
+    rig.name = 'hilum-ph-rings';
+    rig.visible = false;
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: '#ffbe62', roughness: 0.40, clearcoat: 0.30, transparent: true, opacity: 0.72,
+    });
+    enhanceOrganicMat(mat, 'fat');
+    const lRing = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 10, 26), mat);
+    lRing.position.set(0.28, 0.30, 0.18);
+    lRing.rotation.set(0.15, 0.85, 0.15);
+    const rRing = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 10, 26), mat);
+    rRing.position.set(-0.26, 0.26, 0.18);
+    rRing.rotation.set(0.15, -0.85, -0.15);
+    rig.add(lRing, rRing);
+    group.add(rig);
+    group.userData.stateRig = { rig, lRing, rRing };
+  },
+  updateState(group, time, load = 0) {
+    const sr = group.userData && group.userData.stateRig;
+    if (!sr) return;
+    const { rig, lRing, rRing } = sr;
+    if (load < 0.05) { rig.visible = false; return; }
+    rig.visible = true;
+    const s = 0.92 + (0.28 * load) * (0.5 + 0.5 * Math.sin(time * (2.6 + 2.0 * load)));
+    lRing.scale.set(s, s, 1);
+    rRing.scale.set(s, s, 1);
   },
 };

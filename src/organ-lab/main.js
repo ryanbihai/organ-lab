@@ -174,6 +174,7 @@ const ORGAN_NAME_EN = {
   liver: 'Liver', gallbladder: 'Gallbladder', pancreas: 'Pancreas', spleen: 'Spleen', lymph: 'Lymph Node',
   intestine: 'Intestines', kidney: 'Kidney', uterus: 'Uterus', cervix: 'Cervix', bladder: 'Bladder',
   prostate: 'Prostate', spine: 'Spine', joint: 'Knee Joint', bone: 'Femur',
+  artery_cutaway: 'Artery Wall', blood_vessel: 'Capillary & Cells', skin_block: 'Skin Block', alveolus: 'Alveoli & Capillary',
 };
 const ORGAN_DETAIL_EN = {
   brain: 'Cerebrum with longitudinal fissure, gyri/sulci, lateral sulcus, cerebellum, brainstem, Circle of Willis vessels at the base, and pituitary gland',
@@ -202,6 +203,10 @@ const ORGAN_DETAIL_EN = {
   bladder: 'Piriform bladder, urachus, anterior cutaway window showing trigone & ureteral orifices',
   prostate: 'Chestnut-shaped gland, median sulcus, bilateral seminal vesicles, vas deferens, and urethra',
   bone: 'Femoral head & neck, greater/lesser trochanters, diaphysis shaft, medial/lateral condyles, and trochlea',
+  artery_cutaway: 'Tiered muscular artery cutaway: adventitia with vasa vasorum, smooth muscle media, elastic laminae, intima, RBC stream & warm lipid cushion',
+  blood_vessel: 'Capillary cutaway window: squamous endothelium with nuclei, basement membrane, wrapping pericytes, biconcave RBCs, O2 spheres, WBC & platelets',
+  skin_block: 'Isometric 3-layer skin block: epidermis with dermal papillae, dermis collagen network, hair follicle, sebaceous & sweat glands, Pacinian corpuscle & fat',
+  alveolus: 'Terminal bronchiole with smooth muscle rings, intact alveolar sac wrapped in arteriovenous capillary basket & cutaway honeycomb sac with gas exchange',
 };
 const UI_COPY = {
   zh: {
@@ -488,6 +493,10 @@ function applyLang(nextLang) {
   ui.rail.setAttribute('aria-label', c.railAria);
   ui.nav.setAttribute('aria-label', c.navAria);
   ui.hint.innerHTML = c.hint;
+  ui.rail.querySelectorAll('.rail-group').forEach((h) => {
+    const cat = h.dataset.cat;
+    h.textContent = cat === 'micro' ? (lang === 'en' ? 'MICRO · MECHANISM' : '微解剖与机制') : (lang === 'en' ? 'ORGANS · 26' : '宏观器官 · 26');
+  });
   ui.rail.querySelectorAll('button').forEach((b) => {
     const meta = ORGAN_MAP[b.dataset.id];
     const span = b.querySelector('span');
@@ -506,8 +515,9 @@ function countTris(group) {
   let tris = 0;
   group.traverse((o) => {
     if (!o.isMesh || !o.geometry) return;
-    if (o.geometry.index) tris += o.geometry.index.count / 3;
-    else if (o.geometry.attributes.position) tris += o.geometry.attributes.position.count / 3;
+    const mult = o.isInstancedMesh ? o.count : 1;
+    if (o.geometry.index) tris += (o.geometry.index.count / 3) * mult;
+    else if (o.geometry.attributes.position) tris += (o.geometry.attributes.position.count / 3) * mult;
   });
   return Math.round(tris);
 }
@@ -520,6 +530,9 @@ function organPhase(id) {
 
 function buildEntry(id, group, buildMs) {
   const meta = ORGAN_MAP[id];
+  if (meta && typeof meta.initStateRig === 'function' && !group.userData.stateRig) {
+    try { meta.initStateRig(group); } catch (err) { console.warn('[organ-lab] state rig failed:', id, err && err.message); }
+  }
   ensureGroupUVs(group); // 统一补齐 UV：法线 / 粗糙度贴图对每个器官、每个网格一致生效
   group.visible = false;
   group.updateMatrixWorld(true);
@@ -552,8 +565,9 @@ async function ensureOrganAsync(id) {
   const job = (async () => {
     const l0 = performance.now();
     let group = null, buildMs = 0;
+    const dynamicOnly = id === 'eye' || !!meta.dynamic;
     // 1) 预烘焙静态几何（最快；仅 fetch + 解析）
-    if (id !== 'eye') {
+    if (!dynamicOnly) {
       try {
         const res = await prebaked.get(id);
         if (res) { group = res.group; buildMs = res.buildMs; }
@@ -562,7 +576,7 @@ async function ensureOrganAsync(id) {
       }
     }
     // 2) Worker 线程构建（预烘焙缺失时的回退）
-    if (!group && pool && id !== 'eye') { // 眼含虹膜 Canvas 贴图，留在主线程构建
+    if (!group && pool && !dynamicOnly) { // 眼含虹膜 Canvas 贴图 / 微解剖含动态实例，留在主线程构建
       try {
         const res = await pool.build(id);
         group = res.group; buildMs = res.ms;
@@ -574,7 +588,7 @@ async function ensureOrganAsync(id) {
     if (!group) {
       const s0 = performance.now();
       group = meta.build();
-      mergeByMaterial(group);
+      if (!meta.dynamic) mergeByMaterial(group);
       buildMs = performance.now() - s0;
     }
     const entry = buildEntry(id, group, buildMs);
@@ -706,6 +720,9 @@ function onOrganShown(entry) {
 }
 function setLoad(v) {
   load = clamp01(+v || 0);
+  const e = cache.get(curOrganId);
+  if (e && e.meta && typeof e.meta.updateState === 'function') e.meta.updateState(e.group, t, load);
+  if (e && e.meta && typeof e.meta.update === 'function') e.meta.update(e.group, t, load);
   if (fx) { fx.setLoad(load); fx.update(t); }
   if (seekMode) renderOnce(0, true);
   return load;
@@ -749,6 +766,10 @@ function visibleOrgans() { return ORGANS.filter((o) => !organHiddenByGender(o.id
 function setGender(g) {
   gender = g === 'male' ? 'male' : 'female';
   // 图鉴左栏隐藏异性专属器官（乳腺/子宫/宫颈 ↔ 前列腺）
+  ui.rail.querySelectorAll('.rail-group').forEach((h) => {
+    const cat = h.dataset.cat;
+    h.textContent = cat === 'micro' ? (lang === 'en' ? 'MICRO · MECHANISM' : '微解剖与机制') : (lang === 'en' ? 'ORGANS · 26' : '宏观器官 · 26');
+  });
   ui.rail.querySelectorAll('button').forEach((b) => { b.style.display = organHiddenByGender(b.dataset.id, gender) ? 'none' : ''; });
   if (organHiddenByGender(curOrganId, gender)) {
     const idx = ORGANS.findIndex((o) => o.id === curOrganId);
@@ -792,7 +813,15 @@ function animateModels(time) {
   const e = cache.get(curOrganId);
   if (!e || !e.group.visible) return;
   const ph = e.phase;
-  if (e.id === 'heart') {
+  if (e.meta && typeof e.meta.updateState === 'function') {
+    e.meta.updateState(e.group, time, load);
+  }
+  if (e.meta && typeof e.meta.update === 'function') {
+    e.meta.update(e.group, time, load);
+    e.group.rotation.y = Math.sin(time * 0.28 + ph * 0.3) * 0.028;
+    e.group.rotation.z = 0;
+    e.group.position.y = Math.sin(time * 0.65 + ph) * 0.008 * e.radius;
+  } else if (e.id === 'heart') {
     const bpm = 62 + 52 * load;
     const beat = beatWave(time, bpm);
     const strength = (fx && fx.mech.beat) ? fx.mech.beat.strength : 1;
@@ -934,7 +963,17 @@ function state() {
 
 // ---------- 初始化 ----------
 function buildUI() {
+  let prevCat = null;
   ORGANS.forEach((meta, i) => {
+    const cat = meta.category === 'micro' ? 'micro' : 'organ';
+    if (cat !== prevCat) {
+      const h = document.createElement('div');
+      h.className = 'rail-group';
+      h.dataset.cat = cat;
+      h.textContent = cat === 'micro' ? (lang === 'en' ? 'MICRO · MECHANISM' : '微解剖与机制') : (lang === 'en' ? 'ORGANS · 26' : '宏观器官 · 26');
+      ui.rail.appendChild(h);
+      prevCat = cat;
+    }
     const b = document.createElement('button');
     b.dataset.id = meta.id;
     b.innerHTML = `<i>${String(i + 1).padStart(2, '0')}</i><span>${meta.name}</span>`;

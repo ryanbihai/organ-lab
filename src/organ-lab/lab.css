@@ -64,6 +64,11 @@ body {
 .rail button:hover { background: rgba(120, 86, 62, 0.07); color: var(--ink); }
 .rail button.on { background: #3a2a22; color: #fff8ee; box-shadow: 0 4px 12px rgba(58, 42, 34, 0.22); }
 .rail button.on i { color: #e8c9b4; }
+.rail-group {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #a98e7b; padding: 8px 10px 3px; user-select: none;
+}
+.rail-group[data-cat="micro"] { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 
 /* ---------- 底部视角胶囊 ---------- */
 .views {

@@ -22,7 +22,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'public', 'organ-lab', 'prebaked');
 const CHUNKS_DIR = path.join(OUT_DIR, 'organs');
-const SKIP = new Set(['eye']);
+const SKIP = new Set(['eye', 'artery_cutaway', 'blood_vessel', 'skin_block', 'alveolus']);
 
 const { ORGANS } = await import('../src/organ-lab/organs/index.js');
 const { materialDescriptor } = await import('../src/organ-lab/lib/geometryIO.js');
