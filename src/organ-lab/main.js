@@ -210,7 +210,7 @@ const ORGAN_DETAIL_EN = {
 };
 const UI_COPY = {
   zh: {
-    brand: '拟真器官 Lab',
+    brand: '好啦 · 拟真器官 Lab',
     toggle: 'EN',
     metaStyle: '风格 A · 半写实玩具解剖 · 哑光软胶 / 珊瑚色系',
     metaTech: '形态：SDF + Marching Tetrahedra · 扫掠管 · 顶点着色',
@@ -223,7 +223,7 @@ const UI_COPY = {
     stats: (fpsVal, calls, tris, ms) => `${fpsVal} fps · ${calls} draw calls · 模型 ${(tris / 1000).toFixed(1)}k 三角面 · 生成 ${ms} ms`,
   },
   en: {
-    brand: 'Organ Lab',
+    brand: 'Haola · Organ Lab',
     toggle: '中文',
     metaStyle: 'Style A · Soft-vinyl toy anatomy · Matte coral palette',
     metaTech: 'SDF + Marching Tetrahedra · Swept tubes · Vertex color',

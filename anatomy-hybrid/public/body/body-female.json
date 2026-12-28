@@ -1,0 +1,26 @@
+{
+ "source": "Anatomy Studio (female: HuBMAP HRA CC BY 4.0 + BoneHub CT skeleton)",
+ "groups": {
+  "skin": {
+   "vcount": 29338,
+   "icount": 176016,
+   "pos": 0,
+   "nor": 352056,
+   "idx": 528084
+  },
+  "skeleton": {
+   "vcount": 169558,
+   "icount": 1013838,
+   "pos": 1232148,
+   "nor": 3266844,
+   "idx": 4284192
+  },
+  "ribsFront": {
+   "vcount": 37709,
+   "icount": 225714,
+   "pos": 8339544,
+   "nor": 8792052,
+   "idx": 9018308
+  }
+ }
+}

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>人体 × 精致器官 · 混合模型 Demo</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body data-bg="dark">
+  <canvas id="c"></canvas>
+
+  <header class="hud top">
+    <div class="brand">
+      <div class="kicker">ANATOMY HYBRID · DEMO</div>
+      <h1>人体 × 精致器官</h1>
+      <p>Anatomy Studio 人体（半透明玻璃人 + 淡骨骼）+ Haola Organ Lab 精致器官</p>
+      <p class="credit-inline"><span id="creditInlineText">人体：BodyParts3D © DBCLS（CC BY 4.0），经 Anatomy Studio（MIT）处理 · 器官：Haola Organ Lab</span> <button class="notice-btn" id="noticeBtn" type="button">素材来源与许可</button></p>
+    </div>
+    <div class="controls">
+      <div class="seg" id="sexSeg">
+        <button data-sex="male" aria-pressed="true">男</button>
+        <button data-sex="female" aria-pressed="false">女</button>
+      </div>
+      <div class="seg" id="bodySeg">
+        <button data-body="both" aria-pressed="true">玻璃人+骨骼</button>
+        <button data-body="skeleton" aria-pressed="false">仅骨骼</button>
+        <button data-body="glass" aria-pressed="false">仅玻璃人</button>
+        <button data-body="none" aria-pressed="false">隐藏人体</button>
+      </div>
+      <div class="seg" id="bgSeg">
+        <button data-bg="dark" aria-pressed="true">深色</button>
+        <button data-bg="light" aria-pressed="false">浅色</button>
+        <button data-bg="check" aria-pressed="false">透明</button>
+      </div>
+      <label class="load-ctl" title="P1 负荷层：脂肪肝 / 心跳 / 肺循环联动"><span>负荷</span><input id="loadRange" type="range" min="0" max="100" step="1" value="0" /><span id="loadVal">0%</span></label>
+      <button class="toggle" id="rotBtn" aria-pressed="false">自动旋转</button>
+    </div>
+  </header>
+
+  <nav class="hud chips" id="chips"></nav>
+
+  <div class="hud hint">拖拽旋转 · 滚轮缩放 · 右键平移</div>
+
+  <div class="notice" id="notice" aria-hidden="true">
+    <div class="notice-box" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+      <button class="notice-close" id="noticeClose" type="button" aria-label="关闭">×</button>
+      <h2 id="noticeTitle">素材来源与许可</h2>
+      <p class="notice-sub">本 Demo 使用的模型与代码及其许可（完整版见工程内 <code>NOTICE.md</code>）：</p>
+      <ul>
+        <li><b>男性人体层（皮肤 <code>FJ2810</code> + 296 件骨骼）</b>：<a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html" target="_blank" rel="noopener">BodyParts3D 4.0</a> © The Database Center for Life Science（DBCLS），<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>；经志愿者开源项目 <a href="https://github.com/anaba5is/anatomy-studio" target="_blank" rel="noopener">Anatomy Studio</a>（MIT，<code>Copyright (c) 2026 ashemag</code>，基于 <a href="https://github.com/slorksmo/Human-Atlas" target="_blank" rel="noopener">Human-Atlas</a>）处理与打包。引文：Mitsuhashi N, et al. <i>Nucleic Acids Res.</i> 2009;37:D782–D785。100% 为 BodyParts3D（<code>FJ*</code>），不含 Z-Anatomy / BP4.3 / GPL 数据。</li>
+        <li><b>女性人体层（<code>?sex=female</code>，皮肤 <code>HRAF0003</code> + 173 件骨骼）</b>：皮肤与 65 件原生骨架来自 <a href="https://humanatlas.io/3d-reference-library" target="_blank" rel="noopener">HuBMAP Human Reference Atlas · 3D Reference Organ Set for Female</a> v1.10（CC BY 4.0，基于美国 NLM Visible Human Female）；其余 108 件（106 件 CT 骨骼 + 2 件双侧肋软骨弓，<code>BH:*</code>）由 <a href="https://bonehub.github.io/Educational-Atlas/" target="_blank" rel="noopener">BoneHub Educational Atlas</a>（CC BY 4.0；Alavi &amp; Asseln 2026；Andreassen et al. 2023）经 Anatomy Studio 配准补齐。多来源组合参考解剖，不含 Z-Anatomy / BP4.3 / GPL 数据。</li>
+        <li><b>改动说明（CC BY 4.0）</b>：本工程仅提取 CC BY 4.0 许可的皮肤与骨骼网格并重新打包为 <code>body.bin</code> / <code>body-female.bin</code>，应用半透明玻璃人着色，并置入 Organ Lab 程序化器官。</li>
+        <li><b>器官层（男性 18 / 女性 20 个器官）</b>：<a href="https://github.com/ryanbihai/organ-lab" target="_blank" rel="noopener">Haola Organ Lab</a>（<a href="https://www.ihaola.com.cn/" target="_blank" rel="noopener">北京好啦科技有限公司</a>；代码 MIT，模型 CC BY 4.0），共使用 21 个预烘焙 <code>.bin</code> 文件（17 个共用 + 男性 <code>prostate</code> + 女性 <code>breast</code> / <code>uterus</code> / <code>cervix</code>）及其材质库。</li>
+        <li><b>渲染与构建</b>：three.js（MIT）、Vite（MIT）。</li>
+        <li><b>不背书与免责声明</b>：Courtesy of the U.S. National Library of Medicine. NLM does not endorse this work.（NLM 及各上游项目不对本作背书。）模型为参考解剖与科普示意，不是临床工具，不构成医疗建议。</li>
+      </ul>
+      <p class="notice-cite">对外发布署名 — 男性：人体皮肤与骨骼：BodyParts3D © DBCLS（CC BY 4.0），经 Anatomy Studio（MIT，基于 Human-Atlas）处理；器官模型：Haola Organ Lab（北京好啦科技有限公司，MIT / CC BY 4.0）。<br>女性：人体皮肤与骨骼：HuBMAP HRA（CC BY 4.0）与 BoneHub Educational Atlas / Visible Human Female（CC BY 4.0），经 Anatomy Studio（MIT）处理；器官模型：Haola Organ Lab（北京好啦科技有限公司，MIT / CC BY 4.0）。<br>仅供科普，不构成医疗建议；NLM 与各上游项目不对本作背书。</p>
+    </div>
+  </div>
+  <div class="loading" id="loading">加载人体与器官模型…</div>
+
+  <script>
+    (function () {
+      var box = document.getElementById('notice');
+      function open() { box.classList.add('open'); box.setAttribute('aria-hidden', 'false'); }
+      function close() { box.classList.remove('open'); box.setAttribute('aria-hidden', 'true'); }
+      document.getElementById('noticeBtn').addEventListener('click', open);
+      document.getElementById('noticeClose').addEventListener('click', close);
+      box.addEventListener('click', function (e) { if (e.target === box) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+      if (new URLSearchParams(location.search).get('notice') === '1') open();
+    })();
+  </script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

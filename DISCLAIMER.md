@@ -1,6 +1,6 @@
 # Disclaimer · 免责声明
 
-Organ Lab is an **educational and creative visualization project**.
+Haola Organ Lab (Organ Lab by Haola, maintained by [北京好啦科技有限公司](https://www.ihaola.com.cn/)) is an **educational and creative visualization project**.
 
 - The organ models are **stylized procedural approximations** ("semi-realistic toy anatomy"), generated from signed distance fields, swept tubes and simple anatomical heuristics. They are **not** specimen-grade, clinically accurate or suitable for medical training, surgical planning or diagnosis.
 - Nothing in this project is a medical device, a diagnostic tool, or medical advice. The "load" / "risk" visual layer only expresses a generic *elevated load / time for a check-up* idea with warm amber glow and motion — it deliberately avoids showing any lesion, plaque, tumour or other pathology shape, and must not be read as a diagnosis.

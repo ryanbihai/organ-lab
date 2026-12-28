@@ -1,4 +1,6 @@
-# Organ Lab · 拟真人体器官图鉴（中文说明）
+# Haola · Organ Lab · 拟真人体器官图鉴（中文说明）
+
+*又名 **Haola Organ Lab**，由 [北京好啦科技有限公司（Haola）](https://www.ihaola.com.cn/) 开发与维护。*
 
 [English README](README.md) · 在线体验：<https://ryanbihai.github.io/organ-lab/>
 
@@ -186,6 +188,14 @@ docs/                          架构说明、新增器官指南、建模提示�
 
 更多：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)（渲染、锚点、时间轴与预烘焙格式）；[docs/ADDING_AN_ORGAN.md](docs/ADDING_AN_ORGAN.md)（新增器官步骤）。
 
+## 全身混合人体 Demo（`anatomy-hybrid/`）
+
+> **重要区分**：仓库根目录的 **`organ-lab` 主工程**为 **100% 纯程序化生成**（0 外部模型、0 图片贴图）。而子目录 [`anatomy-hybrid/`](anatomy-hybrid/) 是独立的**全身混合人体 Demo**，**包含第三方 CC BY 4.0 人体皮肤与骨骼外壳**（男性：BodyParts3D 4.0 © DBCLS；女性：HuBMAP HRA Female v1.10 + BoneHub Educational Atlas / Visible Human Female），提取并配准自志愿者开源项目 [Anatomy Studio](https://github.com/anaba5is/anatomy-studio)（MIT，`Copyright (c) 2026 ashemag`，基于 [Human-Atlas](https://github.com/slorksmo/Human-Atlas)），**对外宣传时请勿将该混合版标注为 `0 assets`**。
+
+- 支持**男性（18 器官）/ 女性（20 器官）**全身定位、多器官状态高亮、`liver` / `heart` / `lungs` 负荷联动及确定性推镜转场。
+- 本地运行：`cd anatomy-hybrid && npm install && npm run dev`
+- 完整引用、排除项（不含 Z-Anatomy / BP4.3 / GPL 数据）、改动说明与 NLM 不背书声明：[`anatomy-hybrid/NOTICE.md`](anatomy-hybrid/NOTICE.md)。
+
 ## 参与贡献
 
 欢迎任何形式的贡献：新增器官、改进解剖形态、补充锚点、机制动效、文档、翻译、性能与工具。先读 [CONTRIBUTING.md](CONTRIBUTING.md)，任务里带 **`good first issue`** / **`help wanted`** 标签的适合起步：
@@ -196,10 +206,21 @@ docs/                          架构说明、新增器官指南、建模提示�
 - 英文标注 / 多语言、锚点打磨、预烘焙按器官拆包（加快首屏）。
 - 视觉回归测试与 CI 冒烟测试。
 
+## 引用与署名（How to Cite）
+
+在产品、视频、文章或研究中引用本项目时，请保留品牌名称与链接（完整条款见 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)）：
+
+- **通用短署名（页面 / 视频片尾 / 社媒）：**
+  > `3D 器官模型：Haola Organ Lab（北京好啦科技有限公司，https://www.ihaola.com.cn/）— https://github.com/ryanbihai/organ-lab（代码 MIT / 资产 CC BY 4.0）`
+- **Markdown：**
+  > `3D 器官模型：[Haola Organ Lab](https://github.com/ryanbihai/organ-lab)（[北京好啦科技有限公司](https://www.ihaola.com.cn/)，代码 MIT / 资产 CC BY 4.0）`
+
 ## 许可与致谢
 
+- **版权归属**：北京好啦科技有限公司（Haola）— <https://www.ihaola.com.cn/>。
 - **代码**：[MIT](LICENSE)。
-- **3D 模型源码、锚点、文档与渲染图**：CC BY 4.0（见 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)）。
+- **3D 模型定义、预烘焙几何、锚点、文档与渲染图**：CC BY 4.0（见 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)）。
+- **商标与不背书**：**好啦**、**Haola**、**Haola Organ Lab** 未经书面许可不得用于暗示背书或商业宣传。
 - **第三方**：[three.js](https://threejs.org/)（MIT）、[postprocessing](https://github.com/pmndrs/postprocessing)（MIT）、[n8ao](https://github.com/n8python/n8ao)（MIT）、[Vite](https://vite.dev/)（MIT）。
 - 解剖参考：公版 *Gray's Anatomy*（1918）图版与标准解剖学资料。
 

@@ -1,4 +1,6 @@
-# Organ Lab · Procedural 3D Human Anatomy
+# Haola · Organ Lab — Procedural 3D Human Anatomy
+
+*Also known as **Haola Organ Lab** (**Organ Lab by Haola**), maintained by [北京好啦科技有限公司 (Haola)](https://www.ihaola.com.cn/).*
 
 [![Live Demo](https://img.shields.io/badge/demo-live%20on%20GitHub%20Pages-2ea44f?logo=githubpages&logoColor=white)](https://ryanbihai.github.io/organ-lab/)
 [![Showcase Video](https://img.shields.io/badge/video-1080p%20MP4%20(4:3%20%7C%203:4%20%7C%209:16)-e95b4c?logo=youtube&logoColor=white)](https://github.com/ryanbihai/organ-lab/releases/tag/v1.1.0)
@@ -238,6 +240,16 @@ Deep dives: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/ADDING_AN_ORGA
 
 ---
 
+## 🧍 Whole-Body Hybrid Demo (`anatomy-hybrid/`)
+
+> **Important distinction:** The **root `organ-lab` app** above is **100% procedural** (zero `.glb` files, zero image textures). The separate [`anatomy-hybrid/`](anatomy-hybrid/) demo is **not** "0 assets" — it places Haola Organ Lab's procedural organs inside **third-party CC BY 4.0 whole-body glass skin & skeleton shells** (male: BodyParts3D 4.0 © DBCLS; female: HuBMAP HRA Female v1.10 + BoneHub Educational Atlas / Visible Human Female), adapted from the volunteer-run [Anatomy Studio](https://github.com/anaba5is/anatomy-studio) (MIT, `Copyright (c) 2026 ashemag`, based on [Human-Atlas](https://github.com/slorksmo/Human-Atlas)).
+
+- Supports **male (18 organs)** and **female (20 organs)** shells, multi-organ status highlights, `liver` / `heart` / `lungs` load coupling, and deterministic fly-in transitions.
+- Run locally: `cd anatomy-hybrid && npm install && npm run dev`
+- Full attribution, citations, changes made, and NLM non-endorsement notice: [`anatomy-hybrid/NOTICE.md`](anatomy-hybrid/NOTICE.md).
+
+---
+
 ## 🤝 Contributing
 
 Contributions of all kinds are welcome—new organs, anatomical refinements, English anchor translations, mechanism effects, performance improvements, or tests. Check [CONTRIBUTING.md](CONTRIBUTING.md) and look for issues tagged **`good first issue`** / **`help wanted`**.
@@ -251,11 +263,24 @@ High-impact areas looking for contributors:
 
 ---
 
+## 📌 How to Cite & Attribute
+
+If you use **Haola Organ Lab** in apps, videos, articles, or research, please include our name and link (see [LICENSE-ASSETS.md](LICENSE-ASSETS.md) for full terms):
+
+- **Short credit (UI / video / social):**
+  > `3D organs: Haola Organ Lab (北京好啦科技有限公司, https://www.ihaola.com.cn/) — https://github.com/ryanbihai/organ-lab (MIT / CC BY 4.0)`
+- **Markdown:**
+  > `3D organs: [Haola Organ Lab](https://github.com/ryanbihai/organ-lab) by [北京好啦科技有限公司 (Haola)](https://www.ihaola.com.cn/) (MIT code / CC BY 4.0 assets).`
+- **Plain-text citation:**
+  > `北京好啦科技有限公司 (Haola). (2026). Haola Organ Lab: Procedural 3D Human Anatomy in Three.js. https://github.com/ryanbihai/organ-lab`
+
 ## 📄 License & Attribution
 
-- **Code**: [MIT](LICENSE)
-- **3D model definitions, anchors, docs, and rendered images**: CC BY 4.0 ([LICENSE-ASSETS.md](LICENSE-ASSETS.md))
-- **Third-party libraries**: [three.js](https://threejs.org/) (MIT), [postprocessing](https://github.com/pmndrs/postprocessing) (MIT), [n8ao](https://github.com/n8python/n8ao) (MIT), [Vite](https://vite.dev/) (MIT)
+- **Copyright holder:** 北京好啦科技有限公司 (Haola) — <https://www.ihaola.com.cn/>
+- **Code:** [MIT](LICENSE)
+- **3D model definitions, prebaked outputs, anchors, docs, and rendered images:** CC BY 4.0 ([LICENSE-ASSETS.md](LICENSE-ASSETS.md))
+- **Trademarks:** **好啦**, **Haola**, and **Haola Organ Lab** may not be used to imply endorsement without prior written permission.
+- **Third-party libraries:** [three.js](https://threejs.org/) (MIT), [postprocessing](https://github.com/pmndrs/postprocessing) (MIT), [n8ao](https://github.com/n8python/n8ao) (MIT), [Vite](https://vite.dev/) (MIT)
 - Anatomy informed by public-domain *Gray's Anatomy* (1918) plates and standard anatomical references.
 
 ## ⚠️ Disclaimer

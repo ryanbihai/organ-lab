@@ -1,0 +1,26 @@
+{
+ "source": "Anatomy Studio (male, BodyParts3D CC BY 4.0)",
+ "groups": {
+  "skin": {
+   "vcount": 22902,
+   "icount": 134232,
+   "pos": 0,
+   "nor": 274824,
+   "idx": 412236
+  },
+  "skeleton": {
+   "vcount": 201927,
+   "icount": 865014,
+   "pos": 949164,
+   "nor": 3372288,
+   "idx": 4583852
+  },
+  "ribsFront": {
+   "vcount": 27312,
+   "icount": 149154,
+   "pos": 8043908,
+   "nor": 8371652,
+   "idx": 8535524
+  }
+ }
+}
